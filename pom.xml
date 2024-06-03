@@ -39,7 +39,7 @@
         <velocity.version>3.3.0</velocity.version>
 
         <!-- spigot -->
-        <adventure-platform-bukkit.version>4.3.2</adventure-platform-bukkit.version>
+        <adventure-platform-bukkit.version>4.3.3</adventure-platform-bukkit.version>
     </properties>
 
     <profiles>
