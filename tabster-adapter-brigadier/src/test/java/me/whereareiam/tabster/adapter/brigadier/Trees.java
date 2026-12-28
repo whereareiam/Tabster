@@ -23,8 +23,8 @@ import java.util.stream.Stream;
  * a command that holds others, and one only an operator may use. Their source is whether they are an operator.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class Trees {
-	static @NotNull CommandDispatcher<Boolean> server() {
+public final class Trees {
+	public static @NotNull CommandDispatcher<Boolean> server() {
 		CommandDispatcher<Boolean> server = new CommandDispatcher<>();
 		server.register(word("crew").executes(run -> 1)
 				.then(word("invite").then(value("player", StringArgumentType.word()).executes(run -> 1)))
@@ -48,15 +48,15 @@ final class Trees {
 		return server;
 	}
 
-	static @NotNull CommandReach listing(@NotNull String... commands) {
+	public static @NotNull CommandReach listing(@NotNull String... commands) {
 		return reach(CommandRules.builder().commands(rules(commands)));
 	}
 
-	static @NotNull CommandReach reach(@NotNull CommandRules.CommandRulesBuilder rules) {
+	public static @NotNull CommandReach reach(@NotNull CommandRules.CommandRulesBuilder rules) {
 		return DefaultCommandReach.into(List.of(rules.build()));
 	}
 
-	static @NotNull List<CommandRule> rules(@NotNull String... commands) {
+	public static @NotNull List<CommandRule> rules(@NotNull String... commands) {
 		return Stream.of(commands).map(CommandRule::of).toList();
 	}
 

@@ -111,6 +111,18 @@ class DefaultCommandReachTest {
 	}
 
 	@Test
+	void aBlockedCommandIsAlsoTakenByItsFullName() {
+		CommandReach reach = reach(group("*"), lists().blocked(rules("kill", "give * tnt")).build());
+
+		assertFalse(read(reach, "minecraft:kill").leadsOn());
+		assertFalse(reach.then(CommandWord.of("give")).then(CommandWord.of("Alice"))
+				.then(CommandWord.argument("<item>", "minecraft:tnt")).leadsOn());
+
+		// Listing a command does not list its other name.
+		assertFalse(read(reach(group("kill")), "minecraft:kill").leadsOn());
+	}
+
+	@Test
 	void oneValueOfAnArgumentCanBeListedApart() {
 		CommandRules gamemodes = lists().command(CommandRule.of("gamemode")).blocked(rules("gamemode creative")).build();
 		CommandReach gamemode = read(reach(gamemodes), "gamemode");

@@ -14,10 +14,12 @@ import me.whereareiam.tabster.adapter.command.CommandConfiguration;
 import me.whereareiam.tabster.adapter.command.CommandSource;
 import me.whereareiam.tabster.command.PlayerCommands;
 import me.whereareiam.tabster.common.CommonConfiguration;
+import me.whereareiam.tabster.common.settings.Installation;
 import me.whereareiam.tabster.common.settings.Settings;
 import me.whereareiam.tabster.common.text.TextsProvider;
 import me.whereareiam.tabster.group.GroupPermissions;
 import me.whereareiam.tabster.integration.statistics.StatisticsPlatform;
+import me.whereareiam.tabster.platform.common.wiring.Messengers;
 import me.whereareiam.tabster.platform.neoforge.player.NeoForgePermissions;
 import me.whereareiam.tabster.platform.neoforge.player.NeoForgePlayerCommands;
 import net.kyori.adventure.text.Component;
@@ -26,8 +28,7 @@ import org.jetbrains.annotations.NotNull;
 import java.nio.file.Path;
 
 /**
- * Tabster on NeoForge: its common parts and commands, with what only the game has. The network's translations, which the
- * server's Adventure knows, win over Tabster's own texts.
+ * Tabster on NeoForge: its common parts and commands, with what only the game has.
  */
 @RequiredArgsConstructor
 @Slf4j(topic = "Tabster")
@@ -43,6 +44,7 @@ public final class PlatformConfiguration extends AbstractModule {
 
 		bind(Path.class).annotatedWith(Names.named("configPath")).toInstance(folder);
 		bind(Authority.class).toInstance(NeoForgeKeystone.authority());
+		bind(Installation.class).toInstance(Installation.SERVER);
 		bind(GroupPermissions.class).to(NeoForgePermissions.class);
 		bind(StatisticsPlatform.class).toInstance(statistics);
 		bind(PlayerCommands.class).to(NeoForgePlayerCommands.class);
@@ -51,13 +53,6 @@ public final class PlatformConfiguration extends AbstractModule {
 	@Provides
 	@Singleton
 	Messenger<CommandSource, Component> messenger(TextsProvider texts, Settings settings) {
-		Settings.Language language = settings.language();
-
-		return NeoForgeKeystone.<CommandSource, Component>messenger(NeoForgeText.ADVENTURE, log, source -> source)
-				.semantica(texts.semantica())
-				.languages(languages -> languages
-						.fallback(language.locale())
-						.clientLanguage(language.players() == Settings.Players.CLIENT))
-				.build();
+		return Messengers.of(NeoForgeKeystone.messenger(NeoForgeText.ADVENTURE, log, source -> source), texts, settings);
 	}
 }

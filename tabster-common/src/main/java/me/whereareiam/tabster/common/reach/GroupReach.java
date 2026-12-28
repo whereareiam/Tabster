@@ -36,7 +36,7 @@ public final class GroupReach {
 	 * Reads the next word; empty when nothing the group allows begins with the words so far.
 	 */
 	@NotNull Optional<GroupReach> then(@NotNull CommandWord word) {
-		GroupReach next = new GroupReach(commands.possibly(word), except.surely(word), unlisted.possibly(word), hidden.surely(word));
+		GroupReach next = new GroupReach(commands.possibly(word), except.taking(word), unlisted.possibly(word), hidden.surely(word));
 		if (next.except.reached()) return Optional.empty();
 
 		return next.commands.leadsOn() || next.unlisted.leadsOn() ? Optional.of(next) : Optional.empty();

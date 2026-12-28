@@ -1,4 +1,4 @@
-package me.whereareiam.tabster.common.condition;
+package me.whereareiam.tabster.common.condition.place;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -10,12 +10,14 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * {@code world: "*:the_nether"}: holds while the player is in one of the worlds listed.
+ * {@code server: survival-*}: holds while the player is on one of the servers listed.
  */
-final class WorldCondition implements ConditionType.Single<GroupHolder, WorldCondition.Settings> {
+public final class ServerCondition implements ConditionType.Single<GroupHolder, ServerCondition.Settings> {
+	public static final String NAME = "server";
+
 	@Override
 	public @NotNull String name() {
-		return "world";
+		return NAME;
 	}
 
 	@Override
@@ -30,7 +32,7 @@ final class WorldCondition implements ConditionType.Single<GroupHolder, WorldCon
 
 	@Override
 	public @NotNull Outcome holds(@NotNull GroupHolder holder, @NotNull Settings settings) {
-		return settings.worlds().stream().anyMatch(world -> world.fits(holder.world())) ? Outcome.pass() : Outcome.fail();
+		return NamePattern.anyFits(settings.servers(), holder.server()) ? Outcome.pass() : Outcome.fail();
 	}
 
 	/**
@@ -39,7 +41,7 @@ final class WorldCondition implements ConditionType.Single<GroupHolder, WorldCon
 	@Getter
 	@NoArgsConstructor
 	static class Settings {
-		/** The worlds, any of which will do. */
-		private @NotNull List<NamePattern> worlds = List.of();
+		/** The servers, any of which will do. */
+		private @NotNull List<NamePattern> servers = List.of();
 	}
 }

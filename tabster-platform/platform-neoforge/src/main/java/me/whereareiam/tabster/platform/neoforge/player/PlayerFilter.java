@@ -9,10 +9,10 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.tabster.adapter.brigadier.CommandTree;
 import me.whereareiam.tabster.adapter.brigadier.ListedSuggestions;
 import me.whereareiam.tabster.adapter.brigadier.TypedCommand;
-import me.whereareiam.tabster.adapter.command.Answers;
 import me.whereareiam.tabster.command.CommandReach;
+import me.whereareiam.tabster.common.settings.ServerName;
 import me.whereareiam.tabster.group.GroupService;
-import me.whereareiam.tabster.integration.statistics.CommandActivity;
+import me.whereareiam.tabster.platform.common.player.Refusals;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
@@ -30,8 +30,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PlayerFilter {
 	private final GroupService groups;
 	private final NeoForgePermissions permissions;
-	private final Answers answers;
-	private final CommandActivity activity;
+	private final ServerName name;
+	private final Refusals refusals;
 
 	// The groups that counted for each player when their client was last told of its commands.
 	private final Map<UUID, CommandReach> told = new ConcurrentHashMap<>();
@@ -82,10 +82,7 @@ public final class PlayerFilter {
 	public boolean admits(@NotNull ServerPlayer player, @NotNull ParseResults<CommandSourceStack> parsed) {
 		if (TypedCommand.of(parsed, reach(player)).allowed()) return true;
 
-		activity.refused().increment();
-		String typed = parsed.getReader().getString();
-		String command = typed.startsWith("/") ? typed.substring(1) : typed;
-		answers.send(new GameSource(player.createCommandSourceStack()), answers.messages().unknown(command));
+		refusals.refuse(new GameSource(player.createCommandSourceStack()), parsed.getReader().getString());
 
 		return false;
 	}
@@ -105,6 +102,6 @@ public final class PlayerFilter {
 	}
 
 	@NotNull CommandReach reach(@NotNull ServerPlayer player) {
-		return groups.reach(new GamePlayer(player, permissions));
+		return groups.reach(new GamePlayer(player, permissions, name));
 	}
 }

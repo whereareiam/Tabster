@@ -8,8 +8,11 @@ import me.whereareiam.tabster.command.CommandWord;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * How far the words of a command came along one list of rules. Two that go on alike are equal, whatever words led to them.
@@ -34,14 +37,24 @@ final class RuleProgress {
 	 * Reads the next word, following a rule whenever some value of an argument fits it.
 	 */
 	@NotNull RuleProgress possibly(@NotNull CommandWord word) {
-		return follow(word, WordPattern.Match.MAYBE);
+		return follow(rule -> rule.match(word) != WordPattern.Match.NO);
 	}
 
 	/**
 	 * Reads the next word, following a rule only when it fits whatever value an argument has.
 	 */
 	@NotNull RuleProgress surely(@NotNull CommandWord word) {
-		return follow(word, WordPattern.Match.YES);
+		return follow(rule -> rule.match(word) == WordPattern.Match.YES);
+	}
+
+	/**
+	 * Reads the next word of what is taken away: as {@link #surely(CommandWord)}, but a rule for {@code kill} also takes
+	 * {@code minecraft:kill}, by which a server lets the same command be run.
+	 */
+	@NotNull RuleProgress taking(@NotNull CommandWord word) {
+		List<CommandWord> meant = Stream.concat(Stream.of(word), word.withoutNamespace().stream()).toList();
+
+		return follow(rule -> meant.stream().anyMatch(name -> rule.match(name) == WordPattern.Match.YES));
 	}
 
 	/**
@@ -58,11 +71,11 @@ final class RuleProgress {
 		return open.stream().anyMatch(rule -> rule.match(argument) == WordPattern.Match.MAYBE);
 	}
 
-	private RuleProgress follow(CommandWord word, WordPattern.Match least) {
+	private RuleProgress follow(Predicate<CommandRule> fits) {
 		if (reached) return this;
 
 		Set<CommandRule> followed = open.stream()
-				.filter(rule -> rule.match(word).compareTo(least) >= 0)
+				.filter(fits)
 				.map(CommandRule::rest)
 				.collect(Collectors.toUnmodifiableSet());
 

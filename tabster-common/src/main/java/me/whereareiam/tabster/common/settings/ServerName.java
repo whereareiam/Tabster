@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * What this server is called. The environment is asked before {@code settings.yml}, so that servers can share every file
+ * What this server or proxy is called. The environment is asked before {@code settings.yml}, so that servers can share every file
  * and still have names of their own.
  */
 @Getter

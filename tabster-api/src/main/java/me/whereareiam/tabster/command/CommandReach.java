@@ -18,6 +18,15 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface CommandReach {
 	/**
+	 * Returns the reach of a player whom nothing is kept from.
+	 *
+	 * @return a reach that allows and shows every word
+	 */
+	static @NotNull CommandReach unlimited() {
+		return UnlimitedReach.INSTANCE;
+	}
+
+	/**
 	 * Reads the next word.
 	 *
 	 * @param word the word

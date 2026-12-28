@@ -17,7 +17,8 @@ import java.nio.file.Path;
 
 /**
  * Tabster without a platform: the groups and the texts. The platform binds the configuration's folder
- * ({@code @Named("configPath")}) and the {@link me.whereareiam.semantica.Authority} of its Adventure.
+ * ({@code @Named("configPath")}), the {@link me.whereareiam.semantica.Authority} of its Adventure and which
+ * {@link me.whereareiam.tabster.common.settings.Installation} it is.
  */
 public final class CommonConfiguration extends AbstractModule {
 	@Override

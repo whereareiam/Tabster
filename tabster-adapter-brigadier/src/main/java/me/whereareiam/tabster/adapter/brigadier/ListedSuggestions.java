@@ -8,7 +8,9 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import me.whereareiam.tabster.command.CommandReach;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 
 /**
  * Completes a command as {@link CommandDispatcher#getCompletionSuggestions(ParseResults)} does, asking only what a
@@ -50,10 +53,42 @@ public final class ListedSuggestions {
 				.thenApply(done -> Suggestions.merge(typed, asked.stream().map(CompletableFuture::join).toList()));
 	}
 
+	/**
+	 * Tells which suggestions somebody else made for a command a player gets.
+	 *
+	 * @param parsed what Brigadier read of the command
+	 * @param start  the reach of the player's groups before a command's first word
+	 * @param <S>    who types it
+	 * @return whether a suggestion leads to something listed
+	 */
+	public static <S> @NotNull Predicate<Suggestion> shown(@NotNull ParseResults<S> parsed, @NotNull CommandReach start) {
+		if (start.allowsAll()) return suggestion -> true;
+
+		String typed = parsed.getReader().getString();
+		SuggestionContext<S> cursor = parsed.getContext().findSuggestionContext(typed.length());
+		CommandReach reach = TypedCommand.before(cursor.startPos, parsed, start).reach();
+
+		return suggestion -> {
+			String completed = suggestion.apply(typed);
+
+			return completed.length() > cursor.startPos && shows(reach, cursor.parent, completed.substring(cursor.startPos));
+		};
+	}
+
+	// A subcommand of that name is meant before an argument with it as a value, as Brigadier reads it.
+	private static boolean shows(CommandReach reach, CommandNode<?> parent, String text) {
+		CommandNode<?> named = parent.getChild(text);
+		if (named instanceof LiteralCommandNode<?>) return NodeWords.typed(reach, named, text).shows();
+
+		return parent.getChildren().stream()
+				.filter(ArgumentCommandNode.class::isInstance)
+				.anyMatch(argument -> NodeWords.typed(reach, argument, text).shows());
+	}
+
 	// A suggestion may complete only the end of a value, such as that of a selector, so it is judged with what is before it.
 	private static Suggestions shown(Suggestions suggestions, CommandNode<?> node, CommandReach reach, String typed, int from) {
 		List<Suggestion> shown = suggestions.getList().stream()
-				.filter(suggestion -> reach.then(NodeWords.typed(node, suggestion.apply(typed).substring(from))).shows())
+				.filter(suggestion -> NodeWords.typed(reach, node, suggestion.apply(typed).substring(from)).shows())
 				.toList();
 
 		return new Suggestions(suggestions.getRange(), shown);
