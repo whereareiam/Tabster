@@ -1,0 +1,7 @@
+name: Tabster
+main: me.whereareiam.tabster.platform.bukkit.spigot.SpigotTabster
+version: '${version}'
+description: Players see and run only the commands their groups list
+api-version: '1.21'
+author: whereareiam
+depend: [packetevents]

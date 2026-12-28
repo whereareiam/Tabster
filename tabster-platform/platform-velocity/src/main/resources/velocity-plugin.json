@@ -1,0 +1,11 @@
+{
+	"id": "tabster",
+	"name": "Tabster",
+	"version": "${version}",
+	"description": "Players see and run only the commands their groups list",
+	"authors": ["whereareiam"],
+	"dependencies": [
+		{ "id": "packetevents", "optional": false }
+	],
+	"main": "me.whereareiam.tabster.platform.velocity.VelocityTabster"
+}

@@ -1,0 +1,14 @@
+name: Tabster
+main: me.whereareiam.tabster.platform.bukkit.paper.PaperTabster
+version: '${version}'
+description: Players see and run only the commands their groups list
+api-version: '1.21.10'
+authors:
+  - whereareiam
+
+dependencies:
+  server:
+    packetevents:
+      load: BEFORE
+      required: false
+      join-classpath: true

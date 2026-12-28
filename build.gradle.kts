@@ -20,6 +20,9 @@ allprojects {
 toolkitDistribution {
 	file("API", ":tabster-api", "jar")
 	file("NEOFORGE", ":tabster-platform:platform-neoforge", "shadowJar")
+	file("PAPER", ":tabster-platform:platform-bukkit:bukkit-paper", "shadowJar")
+	file("SPIGOT", ":tabster-platform:platform-bukkit:bukkit-spigot", "shadowJar")
+	file("VELOCITY", ":tabster-platform:platform-velocity", "shadowJar")
 }
 
 attache {
@@ -35,6 +38,10 @@ shipshape {
 
 	exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.tabster.integration.statistics.TabsterStatistics",
 		"Statistics never keep the server from filtering, whatever their library throws")
+	listOf("bukkit.common.TabsterPlugin", "velocity.VelocityTabster").forEach { plugin ->
+		exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.tabster.platform.$plugin",
+			"Whatever keeps the plugin from starting, the server stops instead of showing every command")
+	}
 	exempt(LanguageRules.FORCED_STATIC, "me.whereareiam.tabster.platform.neoforge.TabsterDoor.commands",
 		"The game makes the mixins, which reach Tabster's parts only statically")
 }
