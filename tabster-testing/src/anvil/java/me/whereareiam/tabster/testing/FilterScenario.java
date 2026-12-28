@@ -43,11 +43,18 @@ public final class FilterScenario implements AnvilScenarioDefinition {
 								.build())
 						.asset(group("everyone", EVERYONE))
 						.asset(group("staff", "commands: ['*']\n"))
+						.asset(WorkspaceAsset.builder()
+								.group("statistics")
+								.source(AssetSource.text(StatisticsReceiver.CONFIG))
+								.target(Path.of("config", "faststats", "config.properties"))
+								.build())
 						.build())
 				.setting("level-type", "minecraft:flat")
 				// The world is thrown away: written at once, its chunks keep a busy disk past the time a server has to stop.
 				.setting("sync-chunk-writes", "false")
 				.setting("view-distance", "2")
+				.jvmArgument("-Dfaststats.metrics-server=" + StatisticsReceiver.address())
+				.jvmArgument("-Dfaststats.error-tracker-server=" + StatisticsReceiver.address())
 				.memoryMegabytes(1536)
 				.build();
 

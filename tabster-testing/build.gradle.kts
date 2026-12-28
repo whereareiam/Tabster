@@ -27,7 +27,7 @@ anvil {
 		processPriority.set("low")
 	}
 
-	artifact("tabster", jar(dependencies.project(":tabster-platform:platform-neoforge", "runtimeElements")))
+	artifact("tabster", jar(dependencies.project(":tabster-platform:platform-neoforge", "shadowRuntimeElements")))
 	artifact("attache", jar(dependencies.create(libs.attache.neoforge.get())))
 }
 

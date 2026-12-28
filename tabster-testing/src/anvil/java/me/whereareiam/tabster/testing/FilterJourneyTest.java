@@ -38,6 +38,7 @@ final class FilterJourneyTest {
 		theConsoleIsNotFiltered(player, console);
 		theHiddenCommandsAreListed(operator);
 		aReloadReachesWhoIsOnline(anvil, player, operator);
+		theStatisticsNameNobody();
 	}
 
 	private static void seesOnlyItsOwn(SimulatedPlayer player, SimulatedPlayer operator) {
@@ -83,6 +84,15 @@ final class FilterJourneyTest {
 		told(operator, "tabster reload", "comands");
 		told(player, "me waves", "no command called /me waves");
 		told(player, "msg Keeper hello", "hello");
+	}
+
+	private static void theStatisticsNameNobody() throws InterruptedException {
+		String metrics = StatisticsReceiver.metrics();
+		assertTrue(metrics.contains("\"plugin_type\":\"NEOFORGE\""), metrics);
+		assertTrue(metrics.contains("\"commands_refused\""), metrics);
+
+		for (String secret : new String[]{"Lena", "Keeper", "nonsense", "gamemode", "builder", "staff"})
+			assertFalse(metrics.contains(secret), secret + " left the server: " + metrics);
 	}
 
 	private static SimulatedPlayer join(ScenarioContext anvil, String name) {

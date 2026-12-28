@@ -26,6 +26,8 @@ tabster-api/                contracts: groups, and how far a command reaches
 tabster-common/             the group files, how groups combine, the texts
 tabster-adapter-brigadier/  a player's typed command, tab completion and command tree, in Brigadier's terms
 tabster-adapter-command/    Tabster's own commands
+tabster-integration/
+  integration-statistics/   the usage statistics, sent to FastStats through Statistica
 tabster-platform/
   platform-neoforge/        the mod: mixins, permissions, and the wiring of the parts
 tabster-testing/            live journeys
@@ -33,7 +35,8 @@ tabster-testing/            live journeys
 
 - `tabster-api` and `tabster-common` know neither Minecraft nor Brigadier, and `tabster-adapter-brigadier` knows no platform, so a further platform adds only a module in `tabster-platform/`
 - the platform module wires and touches the game; a rule about commands belongs in `tabster-common` or the Brigadier adapter, with unit tests
-- the libraries are not in the jar: a module declares them with `attache(...)`, and Attache's locator loads one version of each for every mod of the server
+- the libraries are not in the jar: a module declares them with `attache(...)`, and Attache's locator loads one version of each for every mod of the server. Statistica and FastStats alone are in the jar, relocated, because other mods bring FastStats under its own name
+- the statistics send only values Tabster itself defines, never a name of a player, group or command; a new metric gets its data source in the FastStats project `tabster`, a line in the README, and a look in the journey that reads what leaves the server
 - `build-logic` holds what modules share: `module-java` for every module, `module-api` for a published one, `module-assembly` for one that wires the others
 
 ### What Must Stay True
