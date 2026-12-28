@@ -15,6 +15,10 @@ import me.whereareiam.conditia.exception.ConditionException;
 import me.whereareiam.conditia.model.Node;
 import me.whereareiam.conditia.model.Part;
 import me.whereareiam.conditia.model.Requirements;
+import me.whereareiam.tabster.common.condition.place.ProxyCondition;
+import me.whereareiam.tabster.common.condition.place.ServerCondition;
+import me.whereareiam.tabster.common.condition.place.WorldCondition;
+import me.whereareiam.tabster.common.settings.Installation;
 import me.whereareiam.tabster.common.settings.ServerName;
 import me.whereareiam.tabster.group.GroupHolder;
 import me.whereareiam.tabster.group.exception.GroupException;
@@ -37,11 +41,13 @@ public final class GroupConditions {
 	private static final String CHANCE = "chance";
 
 	private final Set<String> permissions = new TreeSet<>();
-	private final ServerName server;
+	private final ServerName name;
+	private final Installation installation;
 	private final Conditions conditions;
 
-	GroupConditions(@NotNull ObjectMapper mapper, @NotNull ServerName server) {
-		this.server = server;
+	GroupConditions(@NotNull ObjectMapper mapper, @NotNull ServerName name, @NotNull Installation installation) {
+		this.name = name;
+		this.installation = installation;
 		this.conditions = new DefaultConditions(ConditionsOptions.builder()
 				.reader(new NotingReader(new ConfiguraSettings(mapper)))
 				.namedLists(Optional.of(NAMED))
@@ -49,7 +55,8 @@ public final class GroupConditions {
 
 		conditions.register(new PermissionCondition());
 		conditions.register(new WorldCondition());
-		conditions.register(new ServerCondition(server.name().orElse("")));
+		conditions.register(new ServerCondition());
+		conditions.register(new ProxyCondition(installation == Installation.PROXY ? name.name() : Optional.empty()));
 	}
 
 	/**
@@ -94,8 +101,14 @@ public final class GroupConditions {
 
 	private void check(String path, String condition) {
 		if (condition.equals(CHANCE)) throw new GroupException(path + ": a group cannot be left to chance");
-		if (condition.equals(ServerCondition.NAME) && server.name().isEmpty())
-			throw new GroupException(path + ": this server has no name yet; set server in settings.yml, or " + ServerName.VARIABLE);
+		if (condition.equals(ownName()) && name.name().isEmpty())
+			throw new GroupException(path + ": this " + ownName() + " has no name yet; set server in settings.yml, or "
+					+ ServerName.VARIABLE);
+	}
+
+	// The condition that asks for the name in the settings. A proxy knows its servers' names itself.
+	private String ownName() {
+		return installation == Installation.PROXY ? ProxyCondition.NAME : ServerCondition.NAME;
 	}
 
 	// A list left blank would be everyone, though most likely its lines are only commented out.

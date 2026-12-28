@@ -10,7 +10,7 @@ description = "Tabster on NeoForge: the server mod tabster, which filters what p
 
 /** The modules the mod is made of, whose classes and Attache descriptors its jar carries. */
 val parts = listOf(":tabster-api", ":tabster-common", ":tabster-adapter-brigadier", ":tabster-adapter-command",
-	":tabster-integration:integration-statistics")
+	":tabster-integration:integration-statistics", ":tabster-platform:platform-common")
 	.onEach { evaluationDependsOn(it) }
 	.map { project(it).sourceSets.main.get() }
 
@@ -48,6 +48,7 @@ dependencies {
 	implementation(projects.tabsterAdapterCommand)
 	implementation(projects.tabsterCommon)
 	implementation(projects.tabsterIntegration.integrationStatistics)
+	implementation(projects.tabsterPlatform.platformCommon)
 	implementation(libs.statistica.platform.neoforge) {
 		capabilities { requireCapability("me.whereareiam:statistica-platform-neoforge-faststats") }
 	}

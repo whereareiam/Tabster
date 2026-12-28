@@ -2,9 +2,11 @@ package me.whereareiam.tabster.platform.neoforge.player;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import com.mojang.brigadier.tree.CommandNode;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.tabster.adapter.brigadier.HiddenCommands;
 import me.whereareiam.tabster.command.PlayerCommands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -12,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * The commands of the players on the running server.
@@ -32,12 +35,16 @@ public final class NeoForgePlayerCommands implements PlayerCommands {
 		MinecraftServer server = server();
 
 		return Optional.ofNullable(server.getPlayerList().getPlayerByName(player)).map(found -> HiddenCommands.of(
-				server.getCommands().getDispatcher().getRoot(), found.createCommandSourceStack(), filter.reach(found)));
+				server.getCommands().getDispatcher().getRoot(), usable(found.createCommandSourceStack()), filter.reach(found)));
 	}
 
 	@Override
 	public @NotNull List<String> online() {
 		return server().getPlayerList().getPlayers().stream().map(ServerPlayer::getScoreboardName).toList();
+	}
+
+	private static Predicate<CommandNode<CommandSourceStack>> usable(CommandSourceStack source) {
+		return node -> node.canUse(source);
 	}
 
 	// Asked only by a command, which only a running server runs.

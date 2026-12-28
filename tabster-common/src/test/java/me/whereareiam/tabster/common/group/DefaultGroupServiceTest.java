@@ -5,6 +5,7 @@ import me.whereareiam.tabster.command.CommandReach;
 import me.whereareiam.tabster.command.CommandWord;
 import me.whereareiam.tabster.common.condition.ConditionReading;
 import me.whereareiam.tabster.common.settings.ConfigFormat;
+import me.whereareiam.tabster.common.settings.Installation;
 import me.whereareiam.tabster.common.settings.ServerName;
 import me.whereareiam.tabster.group.GroupHolder;
 import me.whereareiam.tabster.group.exception.GroupException;
@@ -16,6 +17,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DefaultGroupServiceTest {
-	private static final GroupHolder NOBODY = new Someone("minecraft:overworld", Set.of());
+	private static final GroupHolder NOBODY = new Someone("minecraft:overworld", "", Set.of());
 
 	@TempDir
 	Path folder;
@@ -57,8 +59,8 @@ class DefaultGroupServiceTest {
 
 		assertTrue(read(service, NOBODY, "msg").allows());
 		assertFalse(read(service, NOBODY, "fly").leadsOn());
-		assertTrue(read(service, new Someone("minecraft:overworld", Set.of("tabster.group.builder")), "fly").allows());
-		assertFalse(read(service, new Someone("minecraft:the_end", Set.of("tabster.group.builder")), "fly").leadsOn());
+		assertTrue(read(service, new Someone("minecraft:overworld", "", Set.of("tabster.group.builder")), "fly").allows());
+		assertFalse(read(service, new Someone("minecraft:the_end", "", Set.of("tabster.group.builder")), "fly").leadsOn());
 		assertEquals(List.of("tabster.group.builder"), service.permissions());
 	}
 
@@ -92,19 +94,54 @@ class DefaultGroupServiceTest {
 				  vip:
 				    - permission: tabster.group.vip
 				""");
-		GroupHolder vip = new Someone("minecraft:overworld", Set.of("tabster.group.vip"));
+		GroupHolder player = new Someone("minecraft:overworld", "survival-test-1", Set.of());
+		GroupHolder vip = new Someone("minecraft:overworld", "survival-test-1", Set.of("tabster.group.vip"));
 
 		DefaultGroupService survival = service("survival-test-1");
 		assertEquals(List.of("playable", "playable-vip"), survival.groups());
-		for (String command : List.of("suicide", "spawn", "home", "homes")) assertTrue(read(survival, NOBODY, command).shows(), command);
-		assertTrue(read(survival, NOBODY, "h").allows());
-		assertFalse(read(survival, NOBODY, "h").shows());
-		assertFalse(read(survival, NOBODY, "home delete").leadsOn());
-		assertFalse(read(survival, NOBODY, "near").leadsOn());
+		for (String command : List.of("suicide", "spawn", "home", "homes")) assertTrue(read(survival, player, command).shows(), command);
+		assertTrue(read(survival, player, "h").allows());
+		assertFalse(read(survival, player, "h").shows());
+		assertFalse(read(survival, player, "home delete").leadsOn());
+		assertFalse(read(survival, player, "near").leadsOn());
 		assertTrue(read(survival, vip, "near").allows());
 
 		// The group inside does not count without the one around it.
-		assertFalse(read(service("lobby-1"), vip, "near").leadsOn());
+		GroupHolder elsewhere = new Someone("minecraft:overworld", "lobby-1", Set.of("tabster.group.vip"));
+		assertFalse(read(service("lobby-1"), elsewhere, "near").leadsOn());
+	}
+
+	@Test
+	void aProxyTellsItsServersAndItselfApart() throws IOException {
+		write("any", """
+				groups:
+				  - id: survival
+				    commands: [home]
+				    requires: [{server: survival-*}]
+				  - id: europe
+				    commands: [hub]
+				    requires: [{proxy: eu-*}]
+				""");
+		GroupHolder player = new Someone("", "survival-1", Set.of());
+
+		DefaultGroupService proxy = service("eu-1", Installation.PROXY);
+		assertTrue(read(proxy, player, "home").allows());
+		assertTrue(read(proxy, player, "hub").allows());
+		assertFalse(read(proxy, new Someone("", "", Set.of()), "home").leadsOn());
+		assertFalse(read(service("us-1", Installation.PROXY), player, "hub").leadsOn());
+
+		// The same files on a server: it is no proxy, whatever its name.
+		assertFalse(read(service("eu-1"), player, "hub").leadsOn());
+	}
+
+	@Test
+	void aProxyWithoutANameIsNotAskedAbout() throws IOException {
+		write("any", "groups: [{id: a, requires: [{server: survival-1}]}]");
+		assertEquals(List.of("a"), service("", Installation.PROXY).groups());
+
+		write("any", "groups: [{id: a, requires: [{proxy: eu-1}]}]");
+		String message = assertThrows(GroupException.class, () -> service("", Installation.PROXY)).getMessage();
+		assertTrue(message.contains("this proxy has no name yet"), message);
 	}
 
 	@Test
@@ -126,7 +163,7 @@ class DefaultGroupServiceTest {
 		DefaultGroupService service = service("");
 
 		assertFalse(read(service, NOBODY, "stop").leadsOn());
-		assertTrue(read(service, new Someone("minecraft:overworld", Set.of("tabster.group.admin")), "stop").allows());
+		assertTrue(read(service, new Someone("minecraft:overworld", "", Set.of("tabster.group.admin")), "stop").allows());
 	}
 
 	@Test
@@ -141,8 +178,8 @@ class DefaultGroupServiceTest {
 		write("any", "groups:\n  - {id: a, commands: [msg], requires: []}\n  - {id: b, commands: [fly], requires: [{world: a}]}\n");
 		DefaultGroupService service = service("");
 
-		assertEquals(service.reach(NOBODY), service.reach(new Someone("b", Set.of("anything"))));
-		assertNotEquals(service.reach(NOBODY), service.reach(new Someone("a", Set.of())));
+		assertEquals(service.reach(NOBODY), service.reach(new Someone("b", "", Set.of("anything"))));
+		assertNotEquals(service.reach(NOBODY), service.reach(new Someone("a", "", Set.of())));
 	}
 
 	@Test
@@ -206,10 +243,15 @@ class DefaultGroupServiceTest {
 		for (String part : named) assertTrue(message.contains(part), text + " is refused with: " + message);
 	}
 
-	private DefaultGroupService service(String server) {
-		Configura configura = ConfigFormat.open(folder);
+	private DefaultGroupService service(String name) {
+		return service(name, Installation.SERVER);
+	}
 
-		return new DefaultGroupService(new GroupFiles(configura, folder), new ConditionReading(configura, new ServerName("", server)));
+	private DefaultGroupService service(String name, Installation installation) {
+		Configura configura = ConfigFormat.open(folder);
+		ConditionReading conditions = new ConditionReading(configura, new ServerName("", name), installation);
+
+		return new DefaultGroupService(new GroupFiles(configura, folder), conditions);
 	}
 
 	private void write(String file, String text) throws IOException {
@@ -224,10 +266,20 @@ class DefaultGroupServiceTest {
 		return reach;
 	}
 
-	private record Someone(@NotNull String world, Set<String> permissions) implements GroupHolder {
+	private record Someone(String in, String on, Set<String> permissions) implements GroupHolder {
 		@Override
 		public boolean hasPermission(@NotNull String permission) {
 			return permissions.contains(permission);
+		}
+
+		@Override
+		public @NotNull Optional<String> world() {
+			return Optional.of(in).filter(name -> !name.isEmpty());
+		}
+
+		@Override
+		public @NotNull Optional<String> server() {
+			return Optional.of(on).filter(name -> !name.isEmpty());
 		}
 	}
 
@@ -238,8 +290,13 @@ class DefaultGroupServiceTest {
 		}
 
 		@Override
-		public @NotNull String world() {
-			return "minecraft:overworld";
+		public @NotNull Optional<String> world() {
+			return Optional.empty();
+		}
+
+		@Override
+		public @NotNull Optional<String> server() {
+			return Optional.empty();
 		}
 	}
 }

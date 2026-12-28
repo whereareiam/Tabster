@@ -22,6 +22,8 @@ import java.util.Set;
 @EqualsAndHashCode
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CommandWord {
+	private static final char NAMESPACE_END = ':';
+
 	/** The word, or an argument's name as the command gives it, {@code <player>}. */
 	private final @NotNull String text;
 	/** Whether the player gives the value. */
@@ -61,5 +63,23 @@ public final class CommandWord {
 	 */
 	public static @NotNull CommandWord anyValue(@NotNull String name, @NotNull Set<String> beside) {
 		return new CommandWord(name, true, Optional.empty(), Set.copyOf(beside));
+	}
+
+	/**
+	 * Returns the same word, or the same value, without the namespace in front of it: {@code kill} for
+	 * {@code minecraft:kill}.
+	 *
+	 * @return the word, or empty when it has no namespace
+	 */
+	public @NotNull Optional<CommandWord> withoutNamespace() {
+		if (!argument) return behindNamespace(text).map(CommandWord::of);
+
+		return value.flatMap(CommandWord::behindNamespace).map(bare -> argument(text, bare));
+	}
+
+	private static Optional<String> behindNamespace(String word) {
+		int end = word.indexOf(NAMESPACE_END);
+
+		return end < 0 ? Optional.empty() : Optional.of(word.substring(end + 1));
 	}
 }

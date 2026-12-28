@@ -2,6 +2,8 @@ package me.whereareiam.tabster.group;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Optional;
+
 /**
  * Whoever may have groups: a player, as the conditions of the groups ask about them.
  */
@@ -17,7 +19,14 @@ public interface GroupHolder {
 	/**
 	 * Names the world they are in.
 	 *
-	 * @return the world as the platform names it, such as {@code minecraft:overworld}
+	 * @return the world as the game names it, such as {@code minecraft:overworld}, or empty while nobody knows
 	 */
-	@NotNull String world();
+	@NotNull Optional<String> world();
+
+	/**
+	 * Names the server they are on.
+	 *
+	 * @return the server, or empty while they are on none or it has no name
+	 */
+	@NotNull Optional<String> server();
 }

@@ -1,4 +1,4 @@
-package me.whereareiam.tabster.common.condition;
+package me.whereareiam.tabster.common.condition.place;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -8,15 +8,16 @@ import me.whereareiam.conditia.result.Outcome;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
- * {@code server: survival-*}: holds on the servers listed, by the name each has in its settings.
+ * {@code proxy: eu-*}: holds on the proxies listed, by the name each has in its settings, and on no server.
  */
 @RequiredArgsConstructor
-final class ServerCondition implements ConditionType.Plain<ServerCondition.Settings> {
-	static final String NAME = "server";
+public final class ProxyCondition implements ConditionType.Plain<ProxyCondition.Settings> {
+	public static final String NAME = "proxy";
 
-	private final @NotNull String server;
+	private final @NotNull Optional<String> proxy;
 
 	@Override
 	public @NotNull String name() {
@@ -30,7 +31,7 @@ final class ServerCondition implements ConditionType.Plain<ServerCondition.Setti
 
 	@Override
 	public @NotNull Outcome holds(@NotNull Settings settings) {
-		return settings.servers().stream().anyMatch(name -> name.fits(server)) ? Outcome.pass() : Outcome.fail();
+		return NamePattern.anyFits(settings.proxies(), proxy) ? Outcome.pass() : Outcome.fail();
 	}
 
 	/**
@@ -39,7 +40,7 @@ final class ServerCondition implements ConditionType.Plain<ServerCondition.Setti
 	@Getter
 	@NoArgsConstructor
 	static class Settings {
-		/** The servers, any of which will do. */
-		private @NotNull List<NamePattern> servers = List.of();
+		/** The proxies, any of which will do. */
+		private @NotNull List<NamePattern> proxies = List.of();
 	}
 }

@@ -48,7 +48,7 @@ public final class DefaultCommandReach implements CommandReach {
 	public @NotNull CommandReach then(@NotNull CommandWord word) {
 		return joined(
 				groups.stream().flatMap(group -> group.then(word).stream()).collect(Collectors.toUnmodifiableSet()),
-				blocked.surely(word)
+				blocked.taking(word)
 		);
 	}
 

@@ -1,4 +1,5 @@
 plugins {
+	alias(libs.plugins.attache)
 	id("module-java")
 }
 
@@ -9,6 +10,10 @@ dependencies {
 	api(libs.statistica.common)
 
 	implementation(projects.tabsterApi)
-	implementation(libs.guice)
-	implementation(libs.slf4j.api)
+
+	attache(libs.guice)
+
+	compileOnly(libs.slf4j.api)
+
+	testRuntimeOnly(libs.slf4j.api)
 }

@@ -56,20 +56,24 @@ public final class TypedCommand {
 			for (ParsedCommandNode<?> read : context.getNodes()) {
 				if (read.getRange().getEnd() >= place) break;
 
-				reach = reach.then(NodeWords.typed(read, parsed.getReader().getString()));
+				reach = NodeWords.typed(reach, read, parsed.getReader().getString());
 				begun = true;
 			}
 
 			context = context.getChild();
 		}
 
-		// Brigadier did not know the command's first word, or refused it to the player: whether it is theirs is up to the word.
-		CommandReach end = begun ? reach : reach.then(CommandWord.of(nextWord(parsed)));
-
-		return new TypedCommand(allowed && end.allows(), reach);
+		return new TypedCommand(allowed && unread(parsed, reach, begun).allows(), reach);
 	}
 
-	private static String nextWord(ParseResults<?> parsed) {
-		return parsed.getReader().getRemaining().strip().split("\\s", 2)[0];
+	// Brigadier did not know what follows, or refused it to the player: whether it is theirs is up to the words.
+	private static CommandReach unread(ParseResults<?> parsed, CommandReach reach, boolean begun) {
+		String remaining = parsed.getReader().getRemaining().strip();
+		if (begun && remaining.isEmpty()) return reach;
+
+		CommandReach end = reach;
+		for (String word : remaining.split("\\s+")) end = end.then(CommandWord.of(word));
+
+		return end;
 	}
 }

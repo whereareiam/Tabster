@@ -14,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Copies a tree of commands with only what a player's groups show, for the client that completes commands from it. The
@@ -21,6 +22,9 @@ import java.util.Map;
  *
  * <p>A node other nodes lead to is copied once for each way of going on from it: {@code /tell} leads to {@code /msg}, and
  * a player who has only {@code /tell} gets what is below {@code /msg} without {@code /msg} itself.</p>
+ *
+ * <p>A command that holds another, such as {@code /execute … run}, leads to the root of the tree, or to a root of its own
+ * below which a server keeps some of its commands. What follows it starts over there.</p>
  *
  * <p>An argument some values of which are not to be suggested gets suggestions of its own in the copy, which a client does
  * not know and therefore asks the server for; {@link ListedSuggestions} then answers. It stays in the tree even when none
@@ -31,8 +35,10 @@ import java.util.Map;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CommandTree<S> {
 	private final CommandReach start;
-	private final RootCommandNode<S> root = new RootCommandNode<>();
+	// Begins the copy of a node with what is the node's own.
+	private final Function<CommandNode<S>, ArgumentBuilder<S, ?>> builders;
 	private final Map<CommandNode<S>, Map<Way, CommandNode<S>>> copies = new IdentityHashMap<>();
+	private final Map<CommandNode<S>, RootCommandNode<S>> roots = new IdentityHashMap<>();
 
 	/**
 	 * Copies a tree.
@@ -43,10 +49,46 @@ public final class CommandTree<S> {
 	 * @return the root of the copy
 	 */
 	public static <S> @NotNull RootCommandNode<S> listed(@NotNull RootCommandNode<S> root, @NotNull CommandReach start) {
-		CommandTree<S> tree = new CommandTree<>(start);
-		tree.copyChildren(root, tree.root, start);
+		RootCommandNode<S> copy = new RootCommandNode<>();
+		list(root, copy, start);
 
-		return tree.root;
+		return copy;
+	}
+
+	/**
+	 * Copies a tree below another root.
+	 *
+	 * @param root   the tree's root
+	 * @param target the root of the copy, without children
+	 * @param start  the reach of the player's groups before a command's first word
+	 * @param <S>    who runs the tree's commands
+	 */
+	public static <S> void list(@NotNull RootCommandNode<S> root, @NotNull RootCommandNode<S> target, @NotNull CommandReach start) {
+		new CommandTree<S>(start, CommandNode::createBuilder).copyRoot(root, target);
+	}
+
+	/**
+	 * Copies a whole tree with nodes of another making.
+	 *
+	 * @param root     the tree's root
+	 * @param builders begins the copy of a node, without what lies below it or where it leads
+	 * @param <S>      who runs the tree's commands
+	 * @return the root of the copy
+	 */
+	public static <S> @NotNull RootCommandNode<S> copied(@NotNull RootCommandNode<S> root,
+			@NotNull Function<CommandNode<S>, ArgumentBuilder<S, ?>> builders) {
+		RootCommandNode<S> copy = new RootCommandNode<>();
+		new CommandTree<>(CommandReach.unlimited(), builders).copyRoot(root, copy);
+
+		return copy;
+	}
+
+	private RootCommandNode<S> copyRoot(CommandNode<S> root, RootCommandNode<S> copy) {
+		// Kept before its commands are copied, which may lead back to it.
+		roots.put(root, copy);
+		copyChildren(root, copy, start);
+
+		return copy;
 	}
 
 	private void copyChildren(CommandNode<S> node, CommandNode<S> copy, CommandReach reach) {
@@ -57,13 +99,21 @@ public final class CommandTree<S> {
 			boolean unlisted = argument && below.leadsOn() && !below.shows();
 			if (!below.shows() && !unlisted) continue;
 
-			copy.addChild(copy(child, new Way(below, unlisted || argument && reach.dependsOnValue(word))));
+			copy.addChild(copy(child, new Way(below, unlisted || asks(child, word, reach, below))));
 		}
 	}
 
+	private static boolean asks(CommandNode<?> node, CommandWord word, CommandReach reach, CommandReach below) {
+		if (!(node instanceof ArgumentCommandNode<?, ?>)) return false;
+
+		return reach.dependsOnValue(word) || NodeWords.hasOwnWords(node) && !below.allowsAll();
+	}
+
 	private CommandNode<S> copy(CommandNode<S> node, Way way) {
-		// A command that holds another starts over with it.
-		if (node instanceof RootCommandNode<S>) return root;
+		if (node instanceof RootCommandNode<S>) {
+			RootCommandNode<S> known = roots.get(node);
+			return known != null ? known : copyRoot(node, new RootCommandNode<>());
+		}
 
 		Map<Way, CommandNode<S>> known = copies.computeIfAbsent(node, ignored -> new HashMap<>());
 		CommandNode<S> copied = known.get(way);
@@ -90,11 +140,11 @@ public final class CommandTree<S> {
 		return builder.build();
 	}
 
-	private static <S> ArgumentBuilder<S, ?> builder(CommandNode<S> node, boolean asks) {
+	private ArgumentBuilder<S, ?> builder(CommandNode<S> node, boolean asks) {
 		if (asks && node instanceof ArgumentCommandNode<S, ?> argument)
 			return argument.createBuilder().suggests((context, suggestions) -> Suggestions.empty());
 
-		return node.createBuilder();
+		return builders.apply(node);
 	}
 
 	/**
