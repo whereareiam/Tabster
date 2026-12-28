@@ -29,16 +29,17 @@ body:
   - type: input
     id: platform
     attributes:
-      label: Minecraft and NeoForge version
-      placeholder: Minecraft 1.21.1, NeoForge 21.1.252
+      label: Platform and its version
+      description: Every server and proxy that runs Tabster.
+      placeholder: Velocity 4.3.1 build 45 in front of Paper 1.21.11 build 132
     validations:
       required: true
 
   - type: input
     id: other-mods
     attributes:
-      label: Permission mod and the mod whose command it is about
-      description: Names and versions. The permission mod decides which groups a player has.
+      label: Permission mod or plugin, and the one whose command it is about
+      description: Names and versions. The first decides which groups a player has. Name PacketEvents as well if it is installed.
       placeholder: LuckPerms 5.4.150, Create 6.0.10
 
   - type: textarea
@@ -62,7 +63,7 @@ body:
     id: groups
     attributes:
       label: Groups
-      description: The files in `config/tabster/groups/`, and what `/tabster hidden <player>` answers.
+      description: The files in the folder `groups`, and what `/tabster hidden <player>` answers.
       render: yaml
 
   - type: textarea

@@ -6,7 +6,7 @@ description: Allow, hide and block commands, and share lists between groups.
 A group allows commands to the players who meet what it requires:
 
 ```yaml
-# config/tabster/groups/server.yml
+# groups/server.yml
 groups:
   - id: player
     commands: [msg, crew]
@@ -50,6 +50,8 @@ All four lists take the same, in upper or lower case:
 
 A regular expression is an entry of its own, `- regex: "is(land)?"`, and fits whole words. An alias is a command of its own: name `tell` and `w` beside `msg`.
 
+Servers also know a command by the name of its mod or plugin, such as `/minecraft:kill`. `except` and `blocked` take that away together with `kill`. `commands` and `unlisted` allow only what they name: write `minecraft:kill` to allow it as well.
+
 ## Share commands between groups
 
 A set is a list of commands several groups include. A group inside another counts only while the outer one does:
@@ -83,9 +85,9 @@ A set may have all four lists and include other sets. `conditions` are explained
 
 ## Split the files
 
-Each file in `config/tabster/groups/` may hold any of the three sections. Its name means nothing, and all files share what they define, so one file for everything works as well as one for each server. A name is used once: a second group, set or condition of the same name is an error.
+Each file in `groups/` may hold any of the three sections. Its name means nothing, and all files share what they define, so one file for everything works as well as one for each server. A name is used once: a second group, set or condition of the same name is an error.
 
 ## Limits
 
 - On a server with `enforce-secure-profile`, don't make a command that carries chat, such as `/msg`, unlisted as a whole: a client signs only the messages of commands it knows, and the game refuses the others.
-- `/tabster hidden` does not name single values you blocked, such as `gamemode creative`.
+- `/tabster hidden` does not name single values you blocked, such as `gamemode creative`, nor second names such as `/minecraft:kill`.
