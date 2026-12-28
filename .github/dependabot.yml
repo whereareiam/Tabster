@@ -1,6 +1,65 @@
 version: 2
+registries:
+  # Dependabot reaches only the hosts on GitHub's list and those declared here. This one needs no login.
+  whereareiam:
+    type: maven-repository
+    url: https://registry.whereareiam.me/maven/packages
 updates:
-  - package-ecosystem: "maven"
+  # Minor and patch updates arrive together in one pull request, which merges itself once the checks pass;
+  # every major update gets a pull request of its own and waits for review.
+  - package-ecosystem: "gradle"
+    directory: "/"
+    registries:
+      - whereareiam
+    schedule:
+      interval: "weekly"
+    # Dependabot waits three days after a release and skips a version without a date. Our registry gives no dates, so
+    # our own libraries do not wait.
+    cooldown:
+      exclude:
+        - "me.whereareiam*"
+    commit-message:
+      prefix: "Dependency"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    ignore:
+      # Later builds of Cloud for NeoForge need Minecraft 1.21.9.
+      - dependency-name: "org.incendo:cloud-neoforge"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      # The versions Minecraft 1.21.1 brings.
+      - dependency-name: "com.mojang:brigadier"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "org.slf4j:slf4j-api"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      # The Adventure that adventure-platform-neoforge for Minecraft 1.21.1 is built for.
+      - dependency-name: "net.kyori:adventure-api"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # The exception: our own libraries share one pull request, major updates included.
+      own-libraries:
+        patterns:
+          - "me.whereareiam*"
+      gradle-minor-and-patch:
+        # A group without patterns takes every library, so ours are left out here.
+        exclude-patterns:
+          - "me.whereareiam*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Workflow updates change nothing a reader of the release notices.
+  - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+    commit-message:
+      prefix: "Dependency"
+    open-pull-requests-limit: 5
+    labels:
+      - "skip-changelog"
+    groups:
+      actions-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"

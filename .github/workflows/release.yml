@@ -1,114 +1,84 @@
-name: Release build
+name: Release
+run-name: "Release ${{ github.event.release.tag_name }}"
 
 on:
   release:
-    types: [ created ]
+    types: [published]
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
-  setup:
+  resolve:
+    name: Resolve release
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
     outputs:
-      projectName: ${{ steps.project_details.outputs.project_name }}
-      projectVersion: ${{ steps.project_details.outputs.project_version }}
-
+      tag: ${{ steps.release.outputs.tag }}
+      name: ${{ steps.release.outputs.name }}
+      body: ${{ steps.release.outputs.body }}
+      url: ${{ steps.release.outputs.url }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Extract project details
-        id: project_details
-        run: |
-          echo "PROJECT_NAME=$(mvn -q -Dexec.executable=echo -Dexec.args='${project.artifactId}' --non-recursive exec:exec)" >> $GITHUB_OUTPUT
-          echo "PROJECT_VERSION=$(mvn -q -Dexec.executable=echo -Dexec.args='${project.version}' --non-recursive exec:exec)" >> $GITHUB_OUTPUT
-
-  velocity:
-    needs: setup
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-          server-id: github
-          settings-path: ${{ github.workspace }}
-
-      - name: Build Velocity
-        run: |
-          mvn -pl core,velocity -B -P release package --file pom.xml
-
-      - name: Upload artifact
-        if: github.event_name == 'release'
-        uses: actions/upload-release-asset@v1
+      - name: Read release
+        id: release
         env:
-          projectName: ${{ needs.setup.outputs.projectName }}
-          projectVersion: ${{ needs.setup.outputs.projectVersion }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: velocity/target/${{ env.projectName }}-VELOCITY-${{ env.projectVersion }}.jar
-          asset_name: ${{ env.projectName }}-VELOCITY-${{ env.projectVersion }}.jar
-          asset_content_type: application/java-archive
-
-  spigot:
-    needs: setup
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-          server-id: github
-          settings-path: ${{ github.workspace }}
-
-      - name: Build Spigot
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          mvn -pl core,spigot -B -P release package --file pom.xml
+          set -euo pipefail
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")"
+          # What is written by hand comes from .github/release-notes.md.
+          if jq -e '(.body // "") | contains("[Short subtitle]") or contains("[1-2 sentence summary")' <<<"$release" >/dev/null; then
+            echo "::error::Release $TAG still has the subtitle or summary placeholder of the draft; fill in .github/release-notes.md or edit the release, then rerun this workflow."
+            exit 1
+          fi
+          delimiter="release-$(openssl rand -hex 16)"
+          {
+            echo "tag=$(jq -r '.tag_name' <<<"$release")"
+            echo "name=$(jq -r '.name // ""' <<<"$release")"
+            echo "url=$(jq -r '.html_url' <<<"$release")"
+            echo "body<<$delimiter"
+            jq -r '.body // ""' <<<"$release"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Upload artifact
-        if: github.event_name == 'release'
-        uses: actions/upload-release-asset@v1
-        env:
-          projectName: ${{ needs.setup.outputs.projectName }}
-          projectVersion: ${{ needs.setup.outputs.projectVersion }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: spigot/target/${{ env.projectName }}-SPIGOT-${{ env.projectVersion }}.jar
-          asset_name: ${{ env.projectName }}-SPIGOT-${{ env.projectVersion }}.jar
-          asset_content_type: application/java-archive
+  verify:
+    name: Verify
+    needs: resolve
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: read
+    uses: ./.github/workflows/reusable-verify.yml
+    with:
+      ref: ${{ needs.resolve.outputs.tag }}
+      version: ${{ needs.resolve.outputs.tag }}
+      distribution: true
 
-  paper:
-    needs: setup
+  publish:
+    name: Publish
+    needs: verify
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/reusable-publish.yml
+    with:
+      commit: ${{ needs.verify.outputs.commit }}
+      version: ${{ needs.verify.outputs.version }}
+
+  attach:
+    name: Attach files to the release
+    needs: [resolve, verify]
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: whereareiam/devops/primitive/release/files/attach@v3
         with:
-          java-version: '17'
-          distribution: 'temurin'
-          server-id: github
-          settings-path: ${{ github.workspace }}
-
-      - name: Build Paper
-        run: |
-          mvn -pl core,paper -B -P release package --file pom.xml
-
-      - name: Upload artifact
-        if: github.event_name == 'release'
-        uses: actions/upload-release-asset@v1
-        env:
-          projectName: ${{ needs.setup.outputs.projectName }}
-          projectVersion: ${{ needs.setup.outputs.projectVersion }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: paper/target/${{ env.projectName }}-PAPER-${{ env.projectVersion }}.jar
-          asset_name: ${{ env.projectName }}-PAPER-${{ env.projectVersion }}.jar
-          asset_content_type: application/java-archive
+          tag: ${{ needs.resolve.outputs.tag }}
+          artifact: tabster-${{ needs.verify.outputs.version }}

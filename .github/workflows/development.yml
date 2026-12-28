@@ -1,100 +1,71 @@
-name: Development
+name: Development build
+run-name: "Development build of ${{ github.ref_name }}"
 
 on:
-  push:
-    branches:
-      - dev
+  workflow_dispatch:
+
+concurrency:
+  group: development-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
-  setup:
+  verify:
+    name: Verify
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: read
+    uses: ./.github/workflows/reusable-verify.yml
+    with:
+      ref: ${{ github.sha }}
+      distribution: true
+
+  publish:
+    name: Publish
+    needs: verify
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/reusable-publish.yml
+    with:
+      commit: ${{ needs.verify.outputs.commit }}
+      version: ${{ needs.verify.outputs.version }}
+
+  # The build as a pre-release named by its version, with the changes since the previous pre-release and the
+  # jars. The job's own token makes it, so it starts no release workflow.
+  prerelease:
+    name: Publish the pre-release
+    needs: [verify, publish]
     runs-on: ubuntu-latest
-
-    outputs:
-      projectName: ${{ steps.project_details.outputs.project_name }}
-      projectVersion: ${{ steps.project_details.outputs.project_version }}
-
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Extract project details
-        id: project_details
-        run: |
-          echo "PROJECT_NAME=$(mvn -q -Dexec.executable=echo -Dexec.args='${project.artifactId}' --non-recursive exec:exec)" >> $GITHUB_OUTPUT
-          echo "PROJECT_VERSION=$(mvn -q -Dexec.executable=echo -Dexec.args='${project.version}' --non-recursive exec:exec)" >> $GITHUB_OUTPUT
-
-  velocity:
-    needs: setup
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - id: notes
+        uses: whereareiam/devops/primitive/release/notes/compose@v3
         with:
-          java-version: '17'
-          distribution: 'temurin'
-          server-id: github
-          settings-path: ${{ github.workspace }}
+          commitish: ${{ needs.verify.outputs.commit }}
+          version: ${{ needs.verify.outputs.version }}
+          tag: ${{ needs.verify.outputs.version }}
+          prerelease: true
+          developer-prefixes: API
+          notes-text: |
+            # Development build ${{ needs.verify.outputs.version }}
 
-      - name: Build Velocity
-        run: |
-          mvn -pl core,velocity -B -P dev package --file pom.xml
-      - name: Upload artifact
-        env:
-          projectName: ${{ needs.setup.outputs.projectName }}
-          projectVersion: ${{ needs.setup.outputs.projectVersion }}
-        uses: actions/upload-artifact@v4
+            A build for testing, not a release: install it fresh, nothing upgrades from it. Its Maven version is `${{ needs.verify.outputs.version }}`.
+
+      - uses: whereareiam/devops/primitive/release/prerelease/create@v3
         with:
-          name: Velocity-b${{ github.run_number }}
-          path: velocity/target/${{ env.projectName }}-VELOCITY-${{ env.projectVersion }}.jar
+          tag: ${{ needs.verify.outputs.version }}
+          commitish: ${{ needs.verify.outputs.commit }}
+          title: Development build ${{ needs.verify.outputs.version }}
+          body: ${{ steps.notes.outputs.body }}
 
-  spigot:
-    needs: setup
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: whereareiam/devops/primitive/release/files/attach@v3
         with:
-          java-version: '17'
-          distribution: 'temurin'
-          server-id: github
-          settings-path: ${{ github.workspace }}
-
-      - name: Build Spigot
-        run: |
-          mvn -pl core,spigot -B -P dev package --file pom.xml
-      - name: Upload artifact
-        env:
-          projectName: ${{ needs.setup.outputs.projectName }}
-          projectVersion: ${{ needs.setup.outputs.projectVersion }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Spigot-b${{ github.run_number }}
-          path: spigot/target/${{ env.projectName }}-SPIGOT-${{ env.projectVersion }}.jar
-
-  paper:
-    needs: setup
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-          server-id: github
-          settings-path: ${{ github.workspace }}
-
-      - name: Build Paper
-        run: |
-          mvn -pl core,paper -B -P dev package --file pom.xml
-      - name: Upload artifact
-        env:
-          projectName: ${{ needs.setup.outputs.projectName }}
-          projectVersion: ${{ needs.setup.outputs.projectVersion }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Paper-b${{ github.run_number }}
-          path: paper/target/${{ env.projectName }}-PAPER-${{ env.projectVersion }}.jar
+          tag: ${{ needs.verify.outputs.version }}
+          artifact: tabster-${{ needs.verify.outputs.version }}
