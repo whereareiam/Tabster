@@ -31,12 +31,13 @@ class DefaultGroupServiceTest {
 	Path folder;
 
 	@Test
-	void aNewInstallationHidesNothing() {
+	void aNewInstallationHidesNothing() throws IOException {
 		DefaultGroupService service = service("");
 
 		assertEquals(List.of("default"), service.groups());
 		assertTrue(read(service, NOBODY, "anything").allowsAll());
-		assertTrue(Files.exists(folder.resolve("groups/default.yml")));
+		// What the settings mean stands in the documentation, not in the file.
+		assertFalse(Files.readString(folder.resolve("groups/default.yml")).contains("#"));
 	}
 
 	@Test

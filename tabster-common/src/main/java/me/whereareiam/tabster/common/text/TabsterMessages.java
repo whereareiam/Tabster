@@ -5,8 +5,8 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Tabster's own texts, {@code tabster.*}. Their English ships in the jar and is exported to {@code translations/en/}; other
- * languages reach a server through its network's translations, and an administrator words any text anew in the folder
- * {@code languages/} of Tabster's configuration.
+ * languages reach a server through its network's translations, and an administrator words any text anew in
+ * {@code languages/<language>.yml}.
  */
 @Messages("tabster")
 public interface TabsterMessages {

@@ -26,8 +26,8 @@ import java.util.Set;
  * <pre>
  * defaults    the declared texts, in English: Tabster's own ({@link TabsterMessages}) and those of the libraries it sends
  *             through, such as Commandant's (each a {@link Layer} bound in a set)
- * overrides   languages/&lt;locale&gt;/, an administrator's own wording; Tabster writes its texts there when a file is
- *             missing, so an administrator finds every text to change
+ * overrides   languages/&lt;locale&gt;.yml, an administrator's own wording of Tabster's texts, whose keys leave out
+ *             "tabster."; Tabster writes the English one when it is missing, so every text to change is there
  * authority   the network's translations, asked first for every text they have
  * </pre>
  */
@@ -35,6 +35,8 @@ import java.util.Set;
 @Singleton
 @Slf4j(topic = "Tabster")
 public final class TextsProvider {
+	private static final String OWN = "tabster";
+
 	/** Resolves every text, for the messenger that sends them. */
 	private final @NotNull Semantica semantica;
 	/** Tabster's own texts. */
@@ -55,7 +57,7 @@ public final class TextsProvider {
 		libraries.forEach(builder::layer);
 		this.semantica = builder
 				.layer(Layer.of(own, Layer.DEFAULTS))
-				.layer(Layer.of(FileSource.of(languages, configura), Layer.OVERRIDES))
+				.layer(Layer.of(FileSource.builder(languages, configura).prefix(OWN).build(), Layer.OVERRIDES))
 				.authority(authority)
 				.build();
 	}
@@ -63,7 +65,7 @@ public final class TextsProvider {
 	// Leaves every file an administrator has as it is. Without the folder, the texts still show from the jar.
 	private static void write(ClasspathSource own, Path languages) {
 		try {
-			own.writeMissing(languages);
+			own.writeMissing(languages, OWN);
 		} catch (IOException exception) {
 			log.warn("Tabster's texts cannot be written to {}", languages, exception);
 		}
