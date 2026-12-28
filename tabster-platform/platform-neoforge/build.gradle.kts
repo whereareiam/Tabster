@@ -1,5 +1,7 @@
 plugins {
 	alias(libs.plugins.attache)
+	// Attache brings Shadow along.
+	id("com.gradleup.shadow")
 	id("net.neoforged.moddev")
 	id("module-assembly")
 }
@@ -7,7 +9,8 @@ plugins {
 description = "Tabster on NeoForge: the server mod tabster, which filters what players send and wires the parts"
 
 /** The modules the mod is made of, whose classes and Attache descriptors its jar carries. */
-val parts = listOf(":tabster-api", ":tabster-common", ":tabster-adapter-brigadier", ":tabster-adapter-command")
+val parts = listOf(":tabster-api", ":tabster-common", ":tabster-adapter-brigadier", ":tabster-adapter-command",
+	":tabster-integration:integration-statistics")
 	.onEach { evaluationDependsOn(it) }
 	.map { project(it).sourceSets.main.get() }
 
@@ -37,12 +40,17 @@ neoForge {
 
 /*
  * The libraries are not inside the jar: each module declares them to Attache, whose locator (attache-neoforge, a mod the
- * server installs) loads one version of each for every mod.
+ * server installs) loads one version of each for every mod. Statistica and FastStats alone are inside, relocated, since
+ * other mods bring FastStats under its own name in their jars.
  */
 dependencies {
 	implementation(projects.tabsterAdapterBrigadier)
 	implementation(projects.tabsterAdapterCommand)
 	implementation(projects.tabsterCommon)
+	implementation(projects.tabsterIntegration.integrationStatistics)
+	implementation(libs.statistica.platform.neoforge) {
+		capabilities { requireCapability("me.whereareiam:statistica-platform-neoforge-faststats") }
+	}
 
 	attache(libs.cloud.neoforge)
 	attache(libs.commandant.neoforge)
@@ -71,6 +79,33 @@ tasks.processResources {
 }
 
 tasks.jar {
-	archiveBaseName.set("Tabster-NEOFORGE")
+	archiveClassifier.set("plain")
 	parts.forEach { from(it.output) }
+}
+
+/** The libraries inside the jar, and nothing else of the class path, which holds the game. */
+val shipped = configurations.create("shipped") {
+	isCanBeConsumed = false
+	attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+}
+
+dependencies {
+	shipped(libs.statistica.platform.neoforge) {
+		capabilities { requireCapability("me.whereareiam:statistica-platform-neoforge-faststats") }
+	}
+}
+
+tasks.shadowJar {
+	archiveBaseName.set("Tabster-NEOFORGE")
+	archiveClassifier.set("")
+	parts.forEach { from(it.output) }
+	configurations = listOf(shipped)
+
+	dependencies {
+		include { it.moduleName.startsWith("statistica-") || it.moduleGroup == "dev.faststats.metrics" }
+	}
+	mergeServiceFiles()
+	relocate("me.whereareiam.statistica", "me.whereareiam.tabster.library.statistica")
+	relocate("dev.faststats", "me.whereareiam.tabster.library.faststats")
+	exclude("META-INF/maven/**", "META-INF/versions/*/module-info.class", "module-info.class")
 }

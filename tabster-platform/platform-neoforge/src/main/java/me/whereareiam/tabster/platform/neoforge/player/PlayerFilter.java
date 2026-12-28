@@ -12,6 +12,7 @@ import me.whereareiam.tabster.adapter.brigadier.TypedCommand;
 import me.whereareiam.tabster.adapter.command.Answers;
 import me.whereareiam.tabster.command.CommandReach;
 import me.whereareiam.tabster.group.GroupService;
+import me.whereareiam.tabster.integration.statistics.CommandActivity;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
@@ -27,6 +28,7 @@ public final class PlayerFilter {
 	private final GroupService groups;
 	private final NeoForgePermissions permissions;
 	private final Answers answers;
+	private final CommandActivity activity;
 
 	/**
 	 * Returns the commands a player's client is told of.
@@ -52,6 +54,7 @@ public final class PlayerFilter {
 	public boolean admits(@NotNull ServerPlayer player, @NotNull ParseResults<CommandSourceStack> parsed) {
 		if (TypedCommand.of(parsed, reach(player)).allowed()) return true;
 
+		activity.refused().increment();
 		String typed = parsed.getReader().getString();
 		String command = typed.startsWith("/") ? typed.substring(1) : typed;
 		answers.send(new GameSource(player.createCommandSourceStack()), answers.messages().unknown(command));

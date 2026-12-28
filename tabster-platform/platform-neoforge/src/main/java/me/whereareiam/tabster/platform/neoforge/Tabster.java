@@ -4,13 +4,19 @@ import com.google.inject.Guice;
 import com.google.inject.Injector;
 import com.google.inject.Stage;
 import me.whereareiam.tabster.adapter.command.CommandRegistration;
+import me.whereareiam.tabster.integration.statistics.TabsterStatistics;
 import me.whereareiam.tabster.platform.neoforge.player.NeoForgePermissions;
 import me.whereareiam.tabster.platform.neoforge.player.PlayerFilter;
+import me.whereareiam.tabster.platform.neoforge.wiring.NeoForgeStatistics;
 import me.whereareiam.tabster.platform.neoforge.wiring.PlatformConfiguration;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The mod tabster on a dedicated server: makes its parts, opens the mixins' door and registers {@code /tabster} and the
@@ -23,12 +29,19 @@ public final class Tabster {
 
 	/**
 	 * Starts Tabster.
+	 *
+	 * @param container the mod, as NeoForge knows it
 	 */
-	public Tabster() {
-		Injector injector = Guice.createInjector(Stage.PRODUCTION, new PlatformConfiguration(FMLPaths.CONFIGDIR.get().resolve(ID)));
+	public Tabster(@NotNull ModContainer container) {
+		Injector injector = Guice.createInjector(Stage.PRODUCTION, new PlatformConfiguration(
+				FMLPaths.CONFIGDIR.get().resolve(ID), new NeoForgeStatistics(this, container)));
 
 		TabsterDoor.open(injector.getInstance(PlayerFilter.class));
 		injector.getInstance(CommandRegistration.class).register();
 		NeoForge.EVENT_BUS.addListener(injector.getInstance(NeoForgePermissions.class)::gather);
+
+		TabsterStatistics statistics = injector.getInstance(TabsterStatistics.class);
+		NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, event -> statistics.start());
+		NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, event -> statistics.stop());
 	}
 }

@@ -16,6 +16,7 @@ import me.whereareiam.tabster.command.PlayerCommands;
 import me.whereareiam.tabster.common.CommonConfiguration;
 import me.whereareiam.tabster.common.text.TextsProvider;
 import me.whereareiam.tabster.group.GroupPermissions;
+import me.whereareiam.tabster.integration.statistics.StatisticsPlatform;
 import me.whereareiam.tabster.platform.neoforge.player.NeoForgePermissions;
 import me.whereareiam.tabster.platform.neoforge.player.NeoForgePlayerCommands;
 import net.kyori.adventure.text.Component;
@@ -31,6 +32,7 @@ import java.nio.file.Path;
 @Slf4j(topic = "Tabster")
 public final class PlatformConfiguration extends AbstractModule {
 	private final @NotNull Path folder;
+	private final @NotNull StatisticsPlatform statistics;
 
 	@Override
 	protected void configure() {
@@ -41,6 +43,7 @@ public final class PlatformConfiguration extends AbstractModule {
 		bind(Path.class).annotatedWith(Names.named("configPath")).toInstance(folder);
 		bind(Authority.class).toInstance(NeoForgeKeystone.authority());
 		bind(GroupPermissions.class).to(NeoForgePermissions.class);
+		bind(StatisticsPlatform.class).toInstance(statistics);
 		bind(PlayerCommands.class).to(NeoForgePlayerCommands.class);
 	}
 

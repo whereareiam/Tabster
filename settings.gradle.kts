@@ -31,6 +31,10 @@ dependencyResolutionManagement {
 				includeVersionByRegex("net\\.kyori", "adventure-platform-.*", "\\d+(\\.\\d+){3}")
 			}
 		}
+		exclusiveContent {
+			forRepository { maven("https://repo.faststats.dev/releases") }
+			filter { includeGroup("dev.faststats.metrics") }
+		}
 		mavenCentral()
 
 		// The protocol library Anvil's simulated players speak with.
@@ -43,5 +47,6 @@ include(":tabster-api")
 include(":tabster-common")
 include(":tabster-adapter-brigadier")
 include(":tabster-adapter-command")
+include(":tabster-integration:integration-statistics")
 include(":tabster-platform:platform-neoforge")
 include(":tabster-testing")

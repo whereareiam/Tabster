@@ -19,7 +19,7 @@ allprojects {
 // Files a development build or a release ships; assembleDistribution writes them to build/distribution.
 toolkitDistribution {
 	file("API", ":tabster-api", "jar")
-	file("NEOFORGE", ":tabster-platform:platform-neoforge", "jar")
+	file("NEOFORGE", ":tabster-platform:platform-neoforge", "shadowJar")
 }
 
 attache {
@@ -33,6 +33,8 @@ shipshape {
 	javaRelease = 21
 	roleFolders.add("mixin")
 
+	exempt(LanguageRules.CATCHES_EVERYTHING, "me.whereareiam.tabster.integration.statistics.TabsterStatistics",
+		"Statistics never keep the server from filtering, whatever their library throws")
 	exempt(LanguageRules.FORCED_STATIC, "me.whereareiam.tabster.platform.neoforge.TabsterDoor.commands",
 		"The game makes the mixins, which reach Tabster's parts only statically")
 }

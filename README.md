@@ -68,6 +68,15 @@ back to showing every command.
 Their names, permissions and descriptions are in `config/tabster/commands.yml`, their texts in
 `config/tabster/languages/`. Staff need them listed in a group as any other command; the console always has them.
 
+## Statistics
+
+Tabster sends anonymous usage statistics to [FastStats](https://faststats.dev) every 30 minutes: its edition and version,
+how many groups there are, and how many commands were refused. FastStats adds what it collects from every mod, such as the
+player count, the Java version and the operating system. The names of players, groups and commands never leave the server.
+
+To turn them off, set `enabled=false` in `config/faststats/config.properties`, which all mods share, and restart the
+server. FastStats writes that file on a server's first start and sends nothing before the next one.
+
 ## Build
 
 ```bash
@@ -87,6 +96,7 @@ a real server:
 | `tabster-common` | The group files, what they allow, the texts |
 | `tabster-adapter-brigadier` | The same on Brigadier's command trees, for every platform that has them |
 | `tabster-adapter-command` | `/tabster` |
+| `tabster-integration/integration-statistics` | What Tabster sends to FastStats |
 | `tabster-platform/platform-neoforge` | The mod |
 | `tabster-testing` | The live journeys |
 
