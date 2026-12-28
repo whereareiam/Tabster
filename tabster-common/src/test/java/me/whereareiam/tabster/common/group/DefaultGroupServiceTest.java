@@ -1,12 +1,14 @@
 package me.whereareiam.tabster.common.group;
 
 import me.whereareiam.configura.Configura;
-import me.whereareiam.configura.merge.MergeBehavior;
-import me.whereareiam.configura.type.Format;
-import me.whereareiam.configura.type.UnknownFieldPolicy;
+import me.whereareiam.tabster.command.CommandReach;
+import me.whereareiam.tabster.command.CommandWord;
+import me.whereareiam.tabster.common.condition.ConditionReading;
+import me.whereareiam.tabster.common.settings.ConfigFormat;
+import me.whereareiam.tabster.common.settings.ServerName;
 import me.whereareiam.tabster.group.GroupHolder;
 import me.whereareiam.tabster.group.exception.GroupException;
-import me.whereareiam.tabster.group.model.CommandGroup;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,104 +16,229 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DefaultGroupServiceTest {
-	private static final GroupHolder NOBODY = group -> false;
-
-	private final Configura configura = Configura.builder()
-			.format(Format.YAML)
-			.mergeBehavior(MergeBehavior.builder().unknownFields(UnknownFieldPolicy.REJECT).build())
-			.build();
+	private static final GroupHolder NOBODY = new Someone("minecraft:overworld", Set.of());
 
 	@TempDir
 	Path folder;
 
 	@Test
 	void aNewInstallationHidesNothing() {
-		DefaultGroupService service = service();
+		DefaultGroupService service = service("");
 
-		assertEquals(List.of("everyone"), ids(service));
-		assertTrue(service.reach(NOBODY).then("anything").allowsAll());
-		assertTrue(Files.exists(folder.resolve("groups/everyone.yml")));
+		assertEquals(List.of("default"), service.groups());
+		assertTrue(read(service, NOBODY, "anything").allowsAll());
+		assertTrue(Files.exists(folder.resolve("groups/default.yml")));
 	}
 
 	@Test
-	void aGroupIsForThoseWhoHoldIt() throws IOException {
-		write("everyone", "everyone: true\ncommands: [msg]\n");
-		write("builder", "commands: [fly]\n");
-		DefaultGroupService service = service();
+	void aGroupCountsWhereItsConditionsHold() throws IOException {
+		write("any", """
+				groups:
+				  - id: everyone
+				    commands: [msg]
+				    requires: []
+				  - id: builder
+				    commands: [fly]
+				    requires:
+				      - permission: tabster.group.builder
+				      - world: "*:overworld"
+				""");
+		DefaultGroupService service = service("");
 
-		assertTrue(service.reach(NOBODY).then("msg").allows());
-		assertFalse(service.reach(NOBODY).then("fly").leadsOn());
-		assertTrue(service.reach(group -> group.permission().equals("tabster.group.builder")).then("fly").allows());
+		assertTrue(read(service, NOBODY, "msg").allows());
+		assertFalse(read(service, NOBODY, "fly").leadsOn());
+		assertTrue(read(service, new Someone("minecraft:overworld", Set.of("tabster.group.builder")), "fly").allows());
+		assertFalse(read(service, new Someone("minecraft:the_end", Set.of("tabster.group.builder")), "fly").leadsOn());
+		assertEquals(List.of("tabster.group.builder"), service.permissions());
 	}
 
 	@Test
-	void whoeverHasAGroupHasTheOnesItIncludes() throws IOException {
-		write("helper", "commands: [mute]\n");
-		write("moderator", "includes: [helper]\ncommands: [ban]\n");
-		write("admin", "includes: [moderator, admin]\n");
-		DefaultGroupService service = service();
+	void filesShareTheirSetsAndConditions() throws IOException {
+		write("servers", """
+				groups:
+				  - id: playable
+				    includes: [teleport]
+				    commands: [suicide]
+				    requires:
+				      - condition: playable
+				    groups:
+				      - id: playable-vip
+				        commands: [near]
+				        requires:
+				          - condition: vip
+				""");
+		write("shared", """
+				sets:
+				  teleport:
+				    includes: [homes]
+				    commands: [spawn]
+				  homes:
+				    commands: [{regex: "homes?"}]
+				    unlisted: [h]
+				    blocked: [home delete]
+				conditions:
+				  playable:
+				    - server: [survival-*, private-*]
+				  vip:
+				    - permission: tabster.group.vip
+				""");
+		GroupHolder vip = new Someone("minecraft:overworld", Set.of("tabster.group.vip"));
 
-		assertTrue(service.reach(group -> group.id().equals("admin")).then("mute").allows());
-		assertFalse(service.reach(group -> group.id().equals("helper")).then("ban").leadsOn());
+		DefaultGroupService survival = service("survival-test-1");
+		assertEquals(List.of("playable", "playable-vip"), survival.groups());
+		for (String command : List.of("suicide", "spawn", "home", "homes")) assertTrue(read(survival, NOBODY, command).shows(), command);
+		assertTrue(read(survival, NOBODY, "h").allows());
+		assertFalse(read(survival, NOBODY, "h").shows());
+		assertFalse(read(survival, NOBODY, "home delete").leadsOn());
+		assertFalse(read(survival, NOBODY, "near").leadsOn());
+		assertTrue(read(survival, vip, "near").allows());
+
+		// The group inside does not count without the one around it.
+		assertFalse(read(service("lobby-1"), vip, "near").leadsOn());
+	}
+
+	@Test
+	void adminsCanBeSparedFromWhatIsBlocked() throws IOException {
+		write("all", """
+				conditions:
+				  admin:
+				    - permission: tabster.group.admin
+				groups:
+				  - id: everyone
+				    commands: ["*"]
+				    requires: []
+				  - id: off
+				    blocked: [stop]
+				    requires:
+				      - not:
+				          - condition: admin
+				""");
+		DefaultGroupService service = service("");
+
+		assertFalse(read(service, NOBODY, "stop").leadsOn());
+		assertTrue(read(service, new Someone("minecraft:overworld", Set.of("tabster.group.admin")), "stop").allows());
 	}
 
 	@Test
 	void anEmptyFolderAllowsNothing() throws IOException {
 		Files.createDirectories(folder.resolve("groups"));
 
-		assertFalse(service().reach(NOBODY).then("msg").leadsOn());
+		assertFalse(read(service(""), NOBODY, "msg").leadsOn());
+	}
+
+	@Test
+	void theSameGroupsReachAlike() throws IOException {
+		write("any", "groups:\n  - {id: a, commands: [msg], requires: []}\n  - {id: b, commands: [fly], requires: [{world: a}]}\n");
+		DefaultGroupService service = service("");
+
+		assertEquals(service.reach(NOBODY), service.reach(new Someone("b", Set.of("anything"))));
+		assertNotEquals(service.reach(NOBODY), service.reach(new Someone("a", Set.of())));
+	}
+
+	@Test
+	void aConditionWithoutAnAnswerAllowsNothing() throws IOException {
+		write("any", "groups:\n  - {id: a, commands: [msg], requires: []}\n  - {id: b, blocked: [msg], requires: [{permission: a.b}]}\n");
+
+		assertFalse(read(service(""), new Unanswered(), "msg").leadsOn());
 	}
 
 	@Test
 	void filesThatCannotBeUsedNameWhatIsWrong() throws IOException {
-		write("everyone", "everyone: true\nexept: [stop]\n");
-		assertTrue(assertThrows(GroupException.class, this::service).getMessage().contains("exept"));
+		refused("groups: [{id: a, exept: [stop], requires: []}]", "one.yml", "exept");
+		refused("groups: [{id: a, commands: [msg]}]", "one.yml", "group a", "write []");
+		refused("groups: [{id: a, commands: [msg], requires: }]", "group a", "write []");
+		refused("groups: [{commands: [msg], requires: []}]", "one.yml", "no id");
+		refused("groups: [{id: A b, requires: []}]", "A b");
+		refused("groups: [{id: a, includes: [none], requires: []}]", "one.yml", "group a", "none");
+		refused("groups: [{id: a, commands: ['/'], requires: []}]", "one.yml", "groups[0].commands[0]", "no word");
+		refused("groups: [{id: a, commands: [{regex: 'a('}], requires: []}]", "one.yml", "regular expression");
+		refused("groups: [{id: a, commands: [{regexp: 'a'}], requires: []}]", "one.yml", "regexp");
+		refused("groups: [msg", "one.yml");
+		refused("groups: [{id: a, requires: [{condition: vip}]}]", "one.yml", "vip");
+		refused("groups: [{id: a, requires: [{premission: a.b}]}]", "one.yml", "premission");
+		refused("groups: [{id: a, requires: [{chance: 50}]}]", "one.yml", "chance");
+		refused("groups: [{id: a, requires: [{server: survival-1}]}]", "one.yml", "settings.yml");
+		refused("conditions: {vip: [{premission: a.b}]}", "one.yml", "vip", "premission");
+		refused("conditions: {vip: }", "one.yml", "vip", "write []");
+		refused("sets: {a: {includes: [b]}, b: {includes: [a]}}", "one.yml", "includes itself");
+		refused("sets: {a: {includes: [a]}}", "one.yml", "includes itself");
+	}
 
-		write("everyone", "includes: [nobody]\n");
-		assertTrue(assertThrows(GroupException.class, this::service).getMessage().contains("nobody"));
+	@Test
+	void aNameStandsForOneThingAcrossTheFiles() throws IOException {
+		write("one", "sets: {staff: {commands: [a]}}\nconditions: {staff: [{world: a}]}\ngroups: [{id: staff, requires: []}]\n");
+		assertEquals(List.of("staff"), service("").groups());
 
-		write("everyone", "commands: ['/']\n");
-		assertTrue(assertThrows(GroupException.class, this::service).getMessage().contains("empty command"));
-
-		write("everyone", "commands: [msg\n");
-		assertTrue(assertThrows(GroupException.class, this::service).getMessage().contains("everyone.yml"));
-
-		Files.delete(folder.resolve("groups/everyone.yml"));
-		write("Every One", "commands: [msg]\n");
-		assertTrue(assertThrows(GroupException.class, this::service).getMessage().contains("Every One.yml"));
+		for (String second : List.of("sets: {staff: {}}", "conditions: {staff: []}", "groups: [{id: staff, requires: []}]")) {
+			write("two", second);
+			String message = assertThrows(GroupException.class, () -> service("")).getMessage();
+			assertTrue(message.contains("one.yml") && message.contains("two.yml") && message.contains("staff"), message);
+		}
 	}
 
 	@Test
 	void aReloadThatFailsKeepsTheGroups() throws IOException {
-		write("everyone", "everyone: true\ncommands: [msg]\n");
-		DefaultGroupService service = service();
+		write("any", "groups: [{id: a, commands: [msg], requires: []}]");
+		DefaultGroupService service = service("");
 
-		write("everyone", "everyone: true\ncommands: [help]\n");
+		write("any", "groups: [{id: a, commands: [help], requires: []}]");
 		service.reload();
-		assertTrue(service.reach(NOBODY).then("help").allows());
+		assertTrue(read(service, NOBODY, "help").allows());
 
-		write("everyone", "nonsense: true\n");
+		write("any", "nonsense: true");
 		assertThrows(GroupException.class, service::reload);
-		assertTrue(service.reach(NOBODY).then("help").allows());
+		assertTrue(read(service, NOBODY, "help").allows());
 	}
 
-	private DefaultGroupService service() {
-		return new DefaultGroupService(new GroupFiles(configura, folder));
+	private void refused(String text, String... named) throws IOException {
+		write("one", text);
+		String message = assertThrows(GroupException.class, () -> service(""), text).getMessage();
+		for (String part : named) assertTrue(message.contains(part), text + " is refused with: " + message);
 	}
 
-	private void write(String group, String text) throws IOException {
+	private DefaultGroupService service(String server) {
+		Configura configura = ConfigFormat.open(folder);
+
+		return new DefaultGroupService(new GroupFiles(configura, folder), new ConditionReading(configura, new ServerName("", server)));
+	}
+
+	private void write(String file, String text) throws IOException {
 		Files.createDirectories(folder.resolve("groups"));
-		Files.writeString(folder.resolve("groups/" + group + ".yml"), text);
+		Files.writeString(folder.resolve("groups/" + file + ".yml"), text);
 	}
 
-	private static List<String> ids(DefaultGroupService service) {
-		return service.groups().stream().map(CommandGroup::id).toList();
+	private static CommandReach read(DefaultGroupService service, GroupHolder holder, String words) {
+		CommandReach reach = service.reach(holder);
+		for (String word : words.split(" ")) reach = reach.then(CommandWord.of(word));
+
+		return reach;
+	}
+
+	private record Someone(@NotNull String world, Set<String> permissions) implements GroupHolder {
+		@Override
+		public boolean hasPermission(@NotNull String permission) {
+			return permissions.contains(permission);
+		}
+	}
+
+	private static final class Unanswered implements GroupHolder {
+		@Override
+		public boolean hasPermission(@NotNull String permission) {
+			throw new IllegalStateException("The permission mod is gone");
+		}
+
+		@Override
+		public @NotNull String world() {
+			return "minecraft:overworld";
+		}
 	}
 }

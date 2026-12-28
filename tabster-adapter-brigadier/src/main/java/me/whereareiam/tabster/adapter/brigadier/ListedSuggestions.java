@@ -5,6 +5,7 @@ import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.SuggestionContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.CommandNode;
@@ -20,7 +21,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Completes a command as {@link CommandDispatcher#getCompletionSuggestions(ParseResults)} does, asking only what a
- * player's groups list.
+ * player's groups show.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ListedSuggestions {
@@ -41,11 +42,21 @@ public final class ListedSuggestions {
 
 		List<CompletableFuture<Suggestions>> asked = new ArrayList<>();
 		for (CommandNode<S> child : cursor.parent.getChildren())
-			if (reach.then(child.getUsageText()).leadsOn())
-				asked.add(ask(child, context, new SuggestionsBuilder(typed, typed.toLowerCase(Locale.ROOT), from)));
+			if (reach.then(NodeWords.untyped(child, cursor.parent)).shows())
+				asked.add(ask(child, context, new SuggestionsBuilder(typed, typed.toLowerCase(Locale.ROOT), from))
+						.thenApply(suggestions -> shown(suggestions, child, reach, typed, from)));
 
 		return CompletableFuture.allOf(asked.toArray(CompletableFuture[]::new))
 				.thenApply(done -> Suggestions.merge(typed, asked.stream().map(CompletableFuture::join).toList()));
+	}
+
+	// A suggestion may complete only the end of a value, such as that of a selector, so it is judged with what is before it.
+	private static Suggestions shown(Suggestions suggestions, CommandNode<?> node, CommandReach reach, String typed, int from) {
+		List<Suggestion> shown = suggestions.getList().stream()
+				.filter(suggestion -> reach.then(NodeWords.typed(node, suggestion.apply(typed).substring(from))).shows())
+				.toList();
+
+		return new Suggestions(suggestions.getRange(), shown);
 	}
 
 	// An argument that cannot complete what was typed says so with an exception, which Brigadier takes for no suggestions.

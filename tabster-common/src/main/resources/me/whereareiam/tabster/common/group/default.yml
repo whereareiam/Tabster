@@ -1,0 +1,26 @@
+# Every file in this folder is read, whatever its name. Each may hold sets, conditions and groups:
+#
+# sets:
+#   teleport:                       # commands several groups share
+#     commands: [home, spawn]
+#
+# conditions:
+#   survival:                       # conditions several groups share
+#     - world: minecraft:overworld
+#
+# groups:
+#   - id: player
+#     includes: [teleport]
+#     commands: [msg, crew]         # allowed, with everything below them
+#     except: ["crew admin"]        # left out of this group's commands
+#     unlisted: [w]                 # allowed, but not suggested
+#     blocked: ["gamemode creative"]  # taken away, whichever group allows it
+#     groups: []                    # groups that count only while this one does
+#     requires:                     # [] is everyone
+#       - condition: survival
+#
+# Run /tabster reload after a change, and /tabster hidden <player> to see what a player is missing.
+groups:
+  - id: default
+    commands: ["*"]
+    requires: []

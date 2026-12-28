@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.tabster.adapter.command.definition.CommandsConfig;
 import me.whereareiam.tabster.group.GroupPermissions;
 import me.whereareiam.tabster.group.GroupService;
-import me.whereareiam.tabster.group.model.CommandGroup;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
@@ -21,9 +20,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
- * The permissions of the groups and of {@code /tabster} at NeoForge, which the server's permission mod decides; without
- * one, operators have them. NeoForge takes permissions only while the server starts, so nobody has a group a reload adds
- * until the next start.
+ * The permissions the groups' conditions ask about and those of {@code /tabster} at NeoForge, which the server's permission
+ * mod decides; without one, operators have them. NeoForge takes permissions only while the server starts, so nobody has one
+ * a reload adds until the next start.
  */
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
@@ -39,7 +38,7 @@ public final class NeoForgePermissions implements GroupPermissions {
 	 * @param event NeoForge's call for permissions
 	 */
 	public void gather(@NotNull PermissionGatherEvent.Nodes event) {
-		Stream.concat(groups.groups().stream().map(CommandGroup::permission), commands.permissions().stream())
+		Stream.concat(groups.permissions().stream(), commands.permissions().stream())
 				.distinct()
 				.forEach(permission -> nodes.put(permission, node(permission)));
 
@@ -47,30 +46,27 @@ public final class NeoForgePermissions implements GroupPermissions {
 	}
 
 	/**
-	 * Tells whether a player was given a group.
+	 * Tells whether a player has a permission.
 	 *
-	 * @param player the player
-	 * @param group  the group
-	 * @return whether they have its permission
+	 * @param player     the player
+	 * @param permission one that was registered as the server started
+	 * @return whether they have it
 	 */
-	public boolean has(@NotNull ServerPlayer player, @NotNull CommandGroup group) {
-		PermissionNode<Boolean> node = nodes.get(group.permission());
+	public boolean has(@NotNull ServerPlayer player, @NotNull String permission) {
+		PermissionNode<Boolean> node = nodes.get(permission);
 
 		return node != null && PermissionAPI.getPermission(player, node);
 	}
 
 	@Override
 	public @NotNull List<String> awaitingRestart() {
-		return groups.groups().stream()
-				.filter(group -> !group.everyone() && !nodes.containsKey(group.permission()))
-				.map(CommandGroup::id)
-				.toList();
+		return groups.permissions().stream().filter(permission -> !nodes.containsKey(permission)).toList();
 	}
 
 	// NeoForge writes a permission as an owner and a name, joined by a dot.
 	private static PermissionNode<Boolean> node(String permission) {
 		String[] parts = permission.split("\\.", 2);
-		if (parts.length < 2) throw new IllegalStateException("commands.yml: the permission " + permission + " has no dot");
+		if (parts.length < 2) throw new IllegalStateException("The permission " + permission + " in Tabster's files has no dot");
 
 		return new PermissionNode<>(parts[0], parts[1], PermissionTypes.BOOLEAN,
 				(player, uniqueId, context) -> player != null && player.hasPermissions(Commands.LEVEL_GAMEMASTERS));

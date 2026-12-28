@@ -19,8 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A player sees and runs the commands their groups list and no others, an operator keeps all of them, and a reload changes
- * both while everyone stays online.
+ * A player sees and runs the commands their groups list and no others, an operator keeps all of them, and a reload or
+ * another world changes both while everyone stays online.
  */
 final class FilterJourneyTest {
 	private static final Duration ANSWER = Duration.ofSeconds(10);
@@ -35,6 +35,9 @@ final class FilterJourneyTest {
 
 		seesOnlyItsOwn(player, operator);
 		isRefusedAlike(player);
+		usesWhatIsUnlisted(player);
+		aValueIsBlockedAlone(operator);
+		anotherWorldChangesTheCommands(player, console);
 		theConsoleIsNotFiltered(player, console);
 		theHiddenCommandsAreListed(operator);
 		aReloadReachesWhoIsOnline(anvil, player, operator);
@@ -52,6 +55,26 @@ final class FilterJourneyTest {
 		told(player, "msg Keeper hello", "no command called /msg Keeper hello");
 		told(player, "nonsense", "no command called /nonsense");
 		told(player, "gamemode creative", "no command called /gamemode creative");
+	}
+
+	private static void usesWhatIsUnlisted(SimulatedPlayer player) throws InterruptedException {
+		told(player, "list", "commands.list.players");
+	}
+
+	private static void aValueIsBlockedAlone(SimulatedPlayer operator) throws InterruptedException {
+		told(operator, "gamemode creative", "no command called /gamemode creative");
+		told(operator, "gamemode adventure", "commands.gamemode.success.self");
+	}
+
+	// Nobody but the player's world decides about /random, and nobody tells Tabster that it changed.
+	private static void anotherWorldChangesTheCommands(SimulatedPlayer player, Dispatch console) throws InterruptedException {
+		told(player, "random value 5..5", "no command called /random");
+		console.execute("execute in minecraft:the_nether run tp Lena 0 100 0");
+		player.capability(Commands.class).tree(tree -> tree.literal("random").isPresent(), ANSWER);
+		told(player, "random value 5..5", "commands.random");
+
+		console.execute("execute in minecraft:overworld run tp Lena 0 0 0");
+		player.capability(Commands.class).tree(tree -> tree.literal("random").isEmpty(), ANSWER);
 	}
 
 	// /msg is hidden from Lena, and still works where the server runs it as her.
@@ -73,14 +96,14 @@ final class FilterJourneyTest {
 
 	private static void aReloadReachesWhoIsOnline(ScenarioContext anvil, SimulatedPlayer player, SimulatedPlayer operator)
 			throws Exception {
-		write(anvil, "everyone", "everyone: true\ncommands: [msg]\n");
-		write(anvil, "builder", "commands: [fill]\n");
+		write(anvil, "everyone", "groups: [{id: everyone, commands: [msg], requires: []}]");
+		write(anvil, "builder", "groups: [{id: builder, commands: [fill], requires: [{permission: tabster.group.builder}]}]");
 		MessageWatch answers = operator.capability(Messages.class).watch();
 		told(operator, "tabster reload", "There are 3 groups now");
-		answers.received(text -> text.contains("before a restart") && text.contains("builder"), ANSWER);
+		answers.received(text -> text.contains("before a restart") && text.contains("tabster.group.builder"), ANSWER);
 		player.capability(Commands.class).tree(tree -> tree.literal("msg").isPresent() && tree.literal("me").isEmpty(), ANSWER);
 
-		write(anvil, "everyone", "everyone: true\ncomands: [msg]\n");
+		write(anvil, "everyone", "groups: [{id: everyone, comands: [msg], requires: []}]");
 		told(operator, "tabster reload", "comands");
 		told(player, "me waves", "no command called /me waves");
 		told(player, "msg Keeper hello", "hello");
@@ -91,7 +114,7 @@ final class FilterJourneyTest {
 		assertTrue(metrics.contains("\"plugin_type\":\"NEOFORGE\""), metrics);
 		assertTrue(metrics.contains("\"commands_refused\""), metrics);
 
-		for (String secret : new String[]{"Lena", "Keeper", "nonsense", "gamemode", "builder", "staff"})
+		for (String secret : new String[]{"Lena", "Keeper", "nonsense", "gamemode", "builder", "staff", "nether", "survival"})
 			assertFalse(metrics.contains(secret), secret + " left the server: " + metrics);
 	}
 

@@ -5,6 +5,7 @@ import com.google.inject.Injector;
 import com.google.inject.Stage;
 import me.whereareiam.tabster.adapter.command.CommandRegistration;
 import me.whereareiam.tabster.integration.statistics.TabsterStatistics;
+import me.whereareiam.tabster.platform.neoforge.player.CommandRefresh;
 import me.whereareiam.tabster.platform.neoforge.player.NeoForgePermissions;
 import me.whereareiam.tabster.platform.neoforge.player.PlayerFilter;
 import me.whereareiam.tabster.platform.neoforge.wiring.NeoForgeStatistics;
@@ -14,13 +15,15 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * The mod tabster on a dedicated server: makes its parts, opens the mixins' door and registers {@code /tabster} and the
- * groups' permissions. Group files that cannot be used stop the server's start, which would otherwise show every command.
+ * permissions its groups ask about. Group files that cannot be used stop the server's start, which would otherwise show every command.
  */
 @Mod(value = Tabster.ID, dist = Dist.DEDICATED_SERVER)
 public final class Tabster {
@@ -39,6 +42,10 @@ public final class Tabster {
 		TabsterDoor.open(injector.getInstance(PlayerFilter.class));
 		injector.getInstance(CommandRegistration.class).register();
 		NeoForge.EVENT_BUS.addListener(injector.getInstance(NeoForgePermissions.class)::gather);
+
+		CommandRefresh refresh = injector.getInstance(CommandRefresh.class);
+		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, refresh::tick);
+		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, refresh::leave);
 
 		TabsterStatistics statistics = injector.getInstance(TabsterStatistics.class);
 		NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, event -> statistics.start());

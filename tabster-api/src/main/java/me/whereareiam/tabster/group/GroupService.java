@@ -2,7 +2,6 @@ package me.whereareiam.tabster.group;
 
 import me.whereareiam.tabster.command.CommandReach;
 import me.whereareiam.tabster.group.exception.GroupException;
-import me.whereareiam.tabster.group.model.CommandGroup;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -12,17 +11,25 @@ import java.util.List;
  */
 public interface GroupService {
 	/**
-	 * Lists the groups.
+	 * Lists the groups, those inside others among them.
 	 *
-	 * @return every group, by id
+	 * @return every group's id, sorted
 	 */
-	@NotNull List<CommandGroup> groups();
+	@NotNull List<String> groups();
 
 	/**
-	 * Begins to read a command of someone, before its first word.
+	 * Lists the permissions the groups' conditions ask about, for a platform that has to know a permission before anybody
+	 * can have it.
+	 *
+	 * @return the permissions, sorted
+	 */
+	@NotNull List<String> permissions();
+
+	/**
+	 * Begins to read a command of someone, before its first word. Two answers are equal when the same groups count.
 	 *
 	 * @param holder who may have groups
-	 * @return the reach into everything their groups list, those that are everyone's among them
+	 * @return the reach into every group whose conditions they meet now
 	 */
 	@NotNull CommandReach reach(@NotNull GroupHolder holder);
 

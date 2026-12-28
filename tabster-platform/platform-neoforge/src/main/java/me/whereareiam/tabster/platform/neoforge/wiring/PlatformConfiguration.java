@@ -14,6 +14,7 @@ import me.whereareiam.tabster.adapter.command.CommandConfiguration;
 import me.whereareiam.tabster.adapter.command.CommandSource;
 import me.whereareiam.tabster.command.PlayerCommands;
 import me.whereareiam.tabster.common.CommonConfiguration;
+import me.whereareiam.tabster.common.settings.Settings;
 import me.whereareiam.tabster.common.text.TextsProvider;
 import me.whereareiam.tabster.group.GroupPermissions;
 import me.whereareiam.tabster.integration.statistics.StatisticsPlatform;
@@ -49,9 +50,14 @@ public final class PlatformConfiguration extends AbstractModule {
 
 	@Provides
 	@Singleton
-	Messenger<CommandSource, Component> messenger(TextsProvider texts) {
+	Messenger<CommandSource, Component> messenger(TextsProvider texts, Settings settings) {
+		Settings.Language language = settings.language();
+
 		return NeoForgeKeystone.<CommandSource, Component>messenger(NeoForgeText.ADVENTURE, log, source -> source)
 				.semantica(texts.semantica())
+				.languages(languages -> languages
+						.fallback(language.locale())
+						.clientLanguage(language.players() == Settings.Players.CLIENT))
 				.build();
 	}
 }

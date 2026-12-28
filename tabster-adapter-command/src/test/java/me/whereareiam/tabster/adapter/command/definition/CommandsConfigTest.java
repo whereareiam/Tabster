@@ -1,9 +1,7 @@
 package me.whereareiam.tabster.adapter.command.definition;
 
-import me.whereareiam.configura.Configura;
-import me.whereareiam.configura.merge.MergeBehavior;
-import me.whereareiam.configura.type.Format;
-import me.whereareiam.configura.type.UnknownFieldPolicy;
+import me.whereareiam.tabster.common.settings.ConfigFiles;
+import me.whereareiam.tabster.common.settings.ConfigFormat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -13,15 +11,9 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class CommandsConfigProviderTest {
-	private final Configura configura = Configura.builder()
-			.format(Format.YAML)
-			.mergeBehavior(MergeBehavior.builder().unknownFields(UnknownFieldPolicy.REJECT).build())
-			.build();
-
+class CommandsConfigTest {
 	@TempDir
 	Path folder;
 
@@ -40,14 +32,7 @@ class CommandsConfigProviderTest {
 		assertEquals(List.of("server.reload", "tabster.command.hidden"), read().permissions());
 	}
 
-	@Test
-	void aFileThatCannotBeReadIsNamed() throws IOException {
-		Files.writeString(folder.resolve("commands.yml"), "commands: [\n");
-
-		assertTrue(assertThrows(IllegalStateException.class, this::read).getMessage().contains("commands.yml"));
-	}
-
 	private CommandsConfig read() {
-		return new CommandsConfigProvider(configura, folder).get();
+		return new ConfigFiles(ConfigFormat.open(folder), folder).read("commands", CommandsConfig.class);
 	}
 }

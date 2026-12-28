@@ -4,13 +4,16 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import com.google.inject.multibindings.Multibinder;
+import com.google.inject.name.Named;
 import me.whereareiam.configura.Configura;
-import me.whereareiam.configura.merge.MergeBehavior;
-import me.whereareiam.configura.type.Format;
-import me.whereareiam.configura.type.UnknownFieldPolicy;
 import me.whereareiam.semantica.catalog.Layer;
 import me.whereareiam.tabster.common.group.DefaultGroupService;
+import me.whereareiam.tabster.common.settings.ConfigFiles;
+import me.whereareiam.tabster.common.settings.ConfigFormat;
+import me.whereareiam.tabster.common.settings.Settings;
 import me.whereareiam.tabster.group.GroupService;
+
+import java.nio.file.Path;
 
 /**
  * Tabster without a platform: the groups and the texts. The platform binds the configuration's folder
@@ -25,13 +28,15 @@ public final class CommonConfiguration extends AbstractModule {
 		Multibinder.newSetBinder(binder(), Layer.class);
 	}
 
-	// A misspelled key would leave a rule out unnoticed, so a file with one is refused.
 	@Provides
 	@Singleton
-	Configura configura() {
-		return Configura.builder()
-				.format(Format.YAML)
-				.mergeBehavior(MergeBehavior.builder().unknownFields(UnknownFieldPolicy.REJECT).build())
-				.build();
+	Configura configura(@Named("configPath") Path folder) {
+		return ConfigFormat.open(folder);
+	}
+
+	@Provides
+	@Singleton
+	Settings settings(ConfigFiles files) {
+		return files.read("settings", Settings.class);
 	}
 }

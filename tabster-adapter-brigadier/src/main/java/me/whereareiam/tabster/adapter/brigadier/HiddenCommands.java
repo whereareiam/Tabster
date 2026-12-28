@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Finds what the server would let someone use and their groups do not list.
+ * Finds what the server would let someone use and their groups do not allow.
  *
  * @param <S> who runs the tree's commands
  */
@@ -23,7 +23,7 @@ public final class HiddenCommands<S> {
 
 	/**
 	 * Lists the hidden commands. One that is hidden stands for everything below it; one that is listed in part is named by
-	 * the subcommands that are not.
+	 * the subcommands that are not. A single value of an argument is not named, since a command does not know its values.
 	 *
 	 * @param root   the tree's root
 	 * @param source who might run them
@@ -43,7 +43,7 @@ public final class HiddenCommands<S> {
 			if (!child.canUse(source)) continue;
 
 			String command = path + child.getUsageText();
-			CommandReach below = reach.then(child.getUsageText());
+			CommandReach below = reach.then(NodeWords.untyped(child, node));
 			if (!below.leadsOn()) {
 				found.add(command);
 				continue;

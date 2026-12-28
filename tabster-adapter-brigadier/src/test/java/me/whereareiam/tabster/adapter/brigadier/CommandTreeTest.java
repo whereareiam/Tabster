@@ -1,7 +1,10 @@
 package me.whereareiam.tabster.adapter.brigadier;
 
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
+import me.whereareiam.tabster.common.reach.CommandRules;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -48,8 +51,42 @@ class CommandTreeTest {
 	}
 
 	@Test
+	void anUnlistedCommandIsNotInTheTree() {
+		RootCommandNode<Boolean> tree = CommandTree.listed(server, Trees.reach(
+				CommandRules.builder().commands(Trees.rules("crew", "msg")).unlisted(Trees.rules("msg", "crew admin"))));
+
+		assertEquals(List.of("crew"), names(tree));
+		assertEquals(List.of("invite"), names(tree.getChild("crew")));
+	}
+
+	// Without the argument a client would not sign what is written in it.
+	@Test
+	void anUnlistedArgumentStaysWithoutItsSuggestions() {
+		RootCommandNode<Boolean> tree = CommandTree.listed(server, Trees.reach(
+				CommandRules.builder().commands(Trees.rules("mode")).unlisted(Trees.rules("mode <mode>"))));
+
+		assertEquals(List.of(), suggested(tree));
+		assertNotNull(tree.getChild("mode").getChild("mode").getCommand());
+	}
+
+	@Test
+	void anArgumentWithAValueApartLeavesItsSuggestionsToTheServer() {
+		assertEquals(List.of(), suggested(CommandTree.listed(server, Trees.reach(
+				CommandRules.builder().commands(Trees.rules("*")).blocked(Trees.rules("mode creative"))))));
+		assertEquals(List.of(), suggested(CommandTree.listed(server, Trees.listing("mode survival"))));
+		assertEquals(List.of("creative", "survival"), suggested(CommandTree.listed(server, Trees.listing("mode"))));
+	}
+
+	@Test
 	void nothingListedIsAnEmptyTree() {
 		assertEquals(List.of(), names(CommandTree.listed(server, Trees.listing())));
+	}
+
+	// What a client completes /mode with by itself.
+	private static List<String> suggested(RootCommandNode<Boolean> tree) {
+		CommandDispatcher<Boolean> client = new CommandDispatcher<>(tree);
+
+		return client.getCompletionSuggestions(client.parse("mode ", false)).join().getList().stream().map(Suggestion::getText).toList();
 	}
 
 	private static List<String> names(CommandNode<Boolean> node) {

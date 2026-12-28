@@ -12,6 +12,8 @@ neoforge = "21.1.252"
 # these move together with those of the other mods a server runs.
 attache = "2.0.0"
 configura = "3.1.0"
+conditia = "0.0.1-dev.30+71301da"
+strata = "dev-aaaf103"
 semantica = "0.0.1-dev.86+84a9ef0"
 keystone = "2.0.0-dev.58+af4ebaf"
 statistica = "1.1.0-dev.13+97d413a"
@@ -41,6 +43,10 @@ toolkit-architecture = { group = "me.whereareiam.toolkit", name = "architecture"
 
 attache-neoforge = { group = "me.whereareiam", name = "attache-neoforge", version.ref = "attache" }
 configura = { group = "me.whereareiam", name = "configura", version.ref = "configura" }
+conditia-common = { group = "me.whereareiam.conditia", name = "conditia-common", version.ref = "conditia" }
+conditia-adapter-configura = { group = "me.whereareiam.conditia", name = "conditia-adapter-configura", version.ref = "conditia" }
+strata = { group = "me.whereareiam", name = "strata", version.ref = "strata" }
+strata-adapter-configura = { group = "me.whereareiam", name = "strata-adapter-configura", version.ref = "strata" }
 semantica-common = { group = "me.whereareiam.semantica", name = "semantica-common", version.ref = "semantica" }
 semantica-processor = { group = "me.whereareiam.semantica", name = "semantica-processor", version.ref = "semantica" }
 semantica-source-file = { group = "me.whereareiam.semantica", name = "source-file", version.ref = "semantica" }

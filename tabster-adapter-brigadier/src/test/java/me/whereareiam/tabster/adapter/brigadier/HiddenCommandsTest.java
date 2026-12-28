@@ -9,8 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class HiddenCommandsTest {
 	@Test
 	void whatTheServerAllowsAndNoGroupListsIsHidden() {
-		assertEquals(List.of("crew admin", "execute", "msg", "tell"), hidden(false, "crew invite"));
-		assertEquals(List.of("crew admin", "execute", "msg", "stop", "tell"), hidden(true, "crew invite"));
+		assertEquals(List.of("crew admin", "execute", "mode", "msg", "tell"), hidden(false, "crew invite"));
+		assertEquals(List.of("crew admin", "execute", "mode", "msg", "stop", "tell"), hidden(true, "crew invite"));
 	}
 
 	@Test

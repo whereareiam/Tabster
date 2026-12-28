@@ -6,7 +6,7 @@
     "unknown": "You have <bad>no command</bad> called <command>/{command}</command>.",
     "reload": {
       "done": "There {groups, plural, one {is <number>#</number> group} other {are <number>#</number> groups}} now, and every player has <good>their commands</good>.",
-      "awaiting-restart": "Nobody can be given these groups <warn>before a restart</warn>, since the server learns of new ones as it starts: <name>{groups}</name>",
+      "awaiting-restart": "Nobody can be given these permissions <warn>before a restart</warn>, since the server learns of new ones as it starts: <name>{permissions}</name>",
       "failed": "The groups are <bad>not reloaded</bad>: <soft>{reason}</soft>"
     },
     "hidden": {
