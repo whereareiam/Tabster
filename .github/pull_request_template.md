@@ -16,4 +16,4 @@
 ## Checks
 
 - [ ] Tests added or updated
-- [ ] `README.md` updated for user-visible changes
+- [ ] Documentation under `docs/content/` updated for user-visible changes

@@ -38,7 +38,7 @@ tabster-testing/            live journeys
 - the configuration is read by Configura, conditions are Conditia's, and Strata is there for the first change of a file's layout: such a change comes with a migration in `ConfigFormat`, so an administrator's file is never refused after an update
 - Tabster registers `permission`, `world` and `server` at Conditia for its own `GroupHolder`; anything a condition asks about a player goes through that contract, never through a platform
 - the libraries are not in the jar: a module declares them with `attache(...)`, and Attache's locator loads one version of each for every mod of the server. Statistica and FastStats alone are in the jar, relocated, because other mods bring FastStats under its own name
-- the statistics send only values Tabster itself defines, never a name of a player, group or command; a new metric gets its data source in the FastStats project `tabster`, a line in the README, and a look in the journey that reads what leaves the server
+- the statistics send only values Tabster itself defines, never a name of a player, group or command; a new metric gets its data source in the FastStats project `tabster`, a line in `docs/content/statistics/`, and a look in the journey that reads what leaves the server
 - `build-logic` holds what modules share: `module-java` for every module, `module-api` for a published one, `module-assembly` for one that wires the others
 
 ### What Must Stay True
@@ -51,6 +51,12 @@ tabster-testing/            live journeys
 - a value that cannot be decided before it is typed stays possible in the command tree, and is decided when it is suggested or run
 - an unlisted argument stays in the tree a client gets, without its suggestions, because the client signs chat by it
 - a group file that cannot be used stops the start, and a reload keeps the groups as they were; Tabster never falls back to showing every command
+
+## Documentation
+
+`docs/content/` is the documentation for administrators, shown as a site by Scriptorium; `scriptorium.project.json` configures it. A change an administrator notices changes its page in the same pull request. `README.md` introduces Tabster and leads to the pages; it repeats none of them.
+
+The files Tabster writes on a server explain nothing in comments: what a setting means stands in the documentation. A comment is only for what an administrator must not miss at that very line.
 
 ## Branching And Pull Requests
 
