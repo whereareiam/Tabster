@@ -1,0 +1,119 @@
+name: Verify
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to verify.
+        required: true
+        type: string
+      version:
+        description: Artifact version; defaults to a development build of the next release, such as 2.0.0-dev.12+3293b6e.
+        required: false
+        type: string
+        default: ""
+      distribution:
+        description: Also upload the jars as the tabster-<version> artifact.
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      version:
+        description: Artifact version that was verified.
+        value: ${{ jobs.build.outputs.version }}
+      commit:
+        description: Commit that was verified.
+        value: ${{ jobs.build.outputs.commit }}
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.identity.outputs.version }}
+      commit: ${{ steps.identity.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Resolve artifact identity
+        id: identity
+        uses: whereareiam/devops/primitive/release/version/resolve@v3
+        with:
+          version: ${{ inputs.version }}
+
+      - uses: whereareiam/devops/primitive/setup/gradle@v3
+
+      # assembleDistribution collects the jars under their final names in build/distribution.
+      - name: Build and test
+        env:
+          VERSION: ${{ steps.identity.outputs.version }}
+        run: ./gradlew --no-daemon check assembleDistribution
+
+      - uses: whereareiam/devops/primitive/report/junit/publish@v3
+        if: always()
+        with:
+          name: Test results
+          artifact-name: test-results
+
+      - name: Upload distribution
+        if: inputs.distribution
+        uses: actions/upload-artifact@v7
+        with:
+          name: tabster-${{ steps.identity.outputs.version }}
+          path: build/distribution/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  journeys:
+    name: Journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: whereareiam/devops/primitive/setup/gradle@v3
+
+      # The server and its prepared workspace the build cache job on dev left, instead of downloading them again.
+      - uses: whereareiam/anvil-actions/setup@v1
+
+      - name: Run the journeys
+        run: ./gradlew --no-daemon :tabster-testing:anvilTest
+
+      # A failed journey keeps its server, whose console log tells what it did.
+      - uses: whereareiam/devops/primitive/report/junit/publish@v3
+        if: always()
+        with:
+          name: Journey results
+          artifact-name: test-results-journeys
+          reports: |
+            **/build/reports/tests/**
+            tabster-testing/build/anvil/**/anvil-console.log
+
+  # The one check the dev ruleset requires, so a new job needs no change to the ruleset.
+  result:
+    name: Result
+    needs: [build, journeys]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            [[ "$result" == "success" ]] || { echo "::error::A job of the checks ended with $result."; exit 1; }
+          done

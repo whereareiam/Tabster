@@ -1,0 +1,73 @@
+name: Bug report
+description: Something in Tabster does not work as documented.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask on [Discord](https://discord.arcadeya.com) for setup help. Report a way around the filter privately through the [security policy](https://github.com/whereareiam/Tabster/security/policy).
+
+  - type: input
+    id: version
+    attributes:
+      label: Tabster version
+      description: The version in the jar name, for example `2.0.0` or `2.0.0-dev.12+3293b6e`.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      options:
+        - Release
+        - Development build
+    validations:
+      required: true
+
+  - type: input
+    id: platform
+    attributes:
+      label: Minecraft and NeoForge version
+      placeholder: Minecraft 1.21.1, NeoForge 21.1.252
+    validations:
+      required: true
+
+  - type: input
+    id: other-mods
+    attributes:
+      label: Permission mod and the mod whose command it is about
+      description: Names and versions. The permission mod decides which groups a player has.
+      placeholder: LuckPerms 5.4.150, Create 6.0.10
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Join as a player who has only the group everyone
+        2. Type /gamemode and press Tab ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: groups
+    attributes:
+      label: Groups
+      description: The files in `config/tabster/groups/`, and what `/tabster hidden <player>` answers.
+      render: yaml
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Server log of the problem. Remove IP addresses you do not want to share.
+      render: text

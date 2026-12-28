@@ -1,0 +1,40 @@
+name: Build cache
+run-name: "Build cache of ${{ github.ref_name }}"
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+concurrency:
+  group: build-cache-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # A pull request reads the caches of dev and the ones of its own runs, so without this one its first checks would
+  # compile everything and download Anvil's server again.
+  journeys:
+    name: Prepare for the checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: whereareiam/devops/primitive/setup/gradle@v3
+
+      - uses: whereareiam/anvil-actions/setup@v1
+
+      # Every cacheable task the checks run before their tests.
+      - name: Compile the project, its tests and journeys
+        run: ./gradlew --no-daemon testClasses anvilClasses assembleDistribution
+
+      # A push that changes nothing the journeys depend on would get their result from the Gradle cache, start no server
+      # and leave nothing to save; --rerun prevents it.
+      - name: Prepare the server of the journeys
+        run: ./gradlew --no-daemon :tabster-testing:anvilTest --rerun

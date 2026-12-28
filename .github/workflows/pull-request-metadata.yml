@@ -1,0 +1,24 @@
+name: Pull request · Metadata
+
+# A plain pull_request run can read a pull request's title and labels, a fork's included, with the read-only
+# token. GitHub blocks pull_request_target on public repositories by default, and this job needs none of the
+# rights it grants.
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize, labeled, unlabeled]
+
+# No concurrency group: opening a pull request with a label starts two runs at once, and the older one can cancel the
+# newer, the only one GitHub counts, which blocks the merge. Each run reads the current title and labels.
+permissions:
+  pull-requests: read
+
+jobs:
+  metadata:
+    name: Title and labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Reads the pull request through the API and never checks out its code.
+      - uses: whereareiam/devops/primitive/pull-request/validate-metadata@v3
+        with:
+          title-format: "Category: Description"
