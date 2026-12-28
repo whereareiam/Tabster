@@ -8,6 +8,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.tabster.command.CommandReach;
+import me.whereareiam.tabster.command.CommandWord;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -55,7 +56,7 @@ public final class TypedCommand {
 			for (ParsedCommandNode<?> read : context.getNodes()) {
 				if (read.getRange().getEnd() >= place) break;
 
-				reach = reach.then(read.getNode().getUsageText());
+				reach = reach.then(NodeWords.typed(read, parsed.getReader().getString()));
 				begun = true;
 			}
 
@@ -63,7 +64,7 @@ public final class TypedCommand {
 		}
 
 		// Brigadier did not know the command's first word, or refused it to the player: whether it is theirs is up to the word.
-		CommandReach end = begun ? reach : reach.then(nextWord(parsed));
+		CommandReach end = begun ? reach : reach.then(CommandWord.of(nextWord(parsed)));
 
 		return new TypedCommand(allowed && end.allows(), reach);
 	}

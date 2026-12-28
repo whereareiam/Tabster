@@ -1,78 +1,71 @@
 package me.whereareiam.tabster.common.group;
 
+import lombok.Getter;
 import me.whereareiam.tabster.command.CommandReach;
+import me.whereareiam.tabster.common.condition.GroupConditions;
+import me.whereareiam.tabster.common.group.config.CommandLists;
+import me.whereareiam.tabster.common.group.config.GroupEntry;
+import me.whereareiam.tabster.common.group.config.GroupsDocument;
 import me.whereareiam.tabster.common.reach.DefaultCommandReach;
-import me.whereareiam.tabster.common.reach.GroupReach;
 import me.whereareiam.tabster.group.GroupHolder;
 import me.whereareiam.tabster.group.exception.GroupException;
-import me.whereareiam.tabster.group.model.CommandGroup;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayDeque;
-import java.util.Collection;
-import java.util.Deque;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * The groups as they were read at one time, checked against each other. It never changes; a reload makes another.
  */
+@Getter
 final class GroupCatalog {
-	private static final Pattern NO_WORD = Pattern.compile("\\s*/?\\s*");
-
-	private final Map<String, CommandGroup> groups = new TreeMap<>();
-	private final Map<String, GroupReach> reaches;
+	/** The id of every group, sorted. */
+	private final @NotNull List<String> ids;
+	/** The permissions the conditions ask about, sorted. */
+	private final @NotNull List<String> permissions;
+	private final @NotNull List<Group> groups;
 
 	/**
-	 * Gathers the groups.
+	 * Puts the files together.
 	 *
-	 * @throws GroupException when a group lists an empty command or includes a group there is none of
+	 * @param files      what each file holds, by its name
+	 * @param conditions conditions of which none was read yet
+	 * @throws GroupException when they do not fit together
 	 */
-	GroupCatalog(@NotNull Collection<CommandGroup> groups) {
-		groups.forEach(group -> this.groups.put(group.id(), group));
-		groups.forEach(this::check);
-		this.reaches = groups.stream().collect(Collectors.toUnmodifiableMap(CommandGroup::id, GroupReach::into));
+	GroupCatalog(@NotNull Map<String, GroupsDocument> files, @NotNull GroupConditions conditions) {
+		Declarations<CommandLists> lists = new Declarations<>("set");
+		files.forEach((file, document) -> document.sets().forEach((name, set) -> lists.add(file, name, set)));
+		CommandSets sets = new CommandSets(lists);
+		sets.check();
+
+		nameConditions(files, conditions);
+
+		Declarations<GroupEntry> entries = new Declarations<>("group");
+		GroupReading reading = new GroupReading(sets, conditions, entries);
+		this.groups = files.entrySet().stream().flatMap(file -> reading.read(file.getKey(), file.getValue().groups()).stream()).toList();
+		this.ids = List.copyOf(entries.all().keySet());
+		this.permissions = conditions.permissions();
 	}
 
-	@NotNull List<CommandGroup> groups() {
-		return List.copyOf(groups.values());
-	}
-
+	/**
+	 * Begins to read a command of someone.
+	 *
+	 * @throws GroupException when a condition has no answer
+	 */
 	@NotNull CommandReach reach(@NotNull GroupHolder holder) {
-		return new DefaultCommandReach(heldBy(holder).stream().map(reaches::get).toList());
+		return DefaultCommandReach.into(groups.stream().flatMap(group -> group.rulesOf(holder)).toList());
 	}
 
-	// The groups someone has, with all those include, each once however the groups include each other.
-	private Set<String> heldBy(GroupHolder holder) {
-		Set<String> held = new LinkedHashSet<>();
-		Deque<String> found = new ArrayDeque<>();
-		groups.values().stream().filter(group -> group.everyone() || holder.holds(group)).map(CommandGroup::id).forEach(found::add);
+	// Each is asked for once every one has its name, since they may use each other in any order.
+	private static void nameConditions(Map<String, GroupsDocument> files, GroupConditions conditions) {
+		Declarations<String> paths = new Declarations<>("condition");
+		files.forEach((file, document) -> document.conditions().forEach((name, requires) -> {
+			String path = file + ": conditions." + name;
+			paths.add(file, name, path);
+			conditions.name(name, path, requires);
+		}));
 
-		while (!found.isEmpty()) {
-			String id = found.remove();
-			if (held.add(id)) found.addAll(groups.get(id).includes());
-		}
-
-		return held;
-	}
-
-	private void check(CommandGroup group) {
-		for (String included : group.includes())
-			if (!groups.containsKey(included))
-				throw new GroupException("The group " + group.id() + " includes " + included + ", which there is no file of");
-
-		requireWords(group, group.commands());
-		requireWords(group, group.except());
-	}
-
-	private static void requireWords(CommandGroup group, List<String> commands) {
-		for (String command : commands)
-			if (command == null || NO_WORD.matcher(command).matches())
-				throw new GroupException("The group " + group.id() + " lists an empty command");
+		files.forEach((file, document) -> document.conditions()
+				.forEach((name, requires) -> conditions.of(file + ": conditions." + name, requires)));
 	}
 }

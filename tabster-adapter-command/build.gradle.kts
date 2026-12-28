@@ -18,4 +18,7 @@ dependencies {
 
 	compileOnly(libs.adventure.api)
 	compileOnly(libs.cloud.core)
+
+	testRuntimeOnly(libs.strata)
+	testRuntimeOnly(libs.strata.adapter.configura)
 }

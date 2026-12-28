@@ -15,7 +15,11 @@ dependencies {
 	attacheApi(libs.semantica.common)
 	attacheApi(libs.semantica.source.file)
 
+	attache(libs.conditia.adapter.configura)
+	attache(libs.conditia.common)
 	attache(libs.semantica.syntax.icu)
+	attache(libs.strata)
+	attache(libs.strata.adapter.configura)
 
 	compileOnly(libs.slf4j.api)
 

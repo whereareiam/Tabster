@@ -1,18 +1,23 @@
 package me.whereareiam.tabster.group;
 
-import me.whereareiam.tabster.group.model.CommandGroup;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Whoever may have groups: a player, whom the platform asks for the group's permission.
+ * Whoever may have groups: a player, as the conditions of the groups ask about them.
  */
-@FunctionalInterface
 public interface GroupHolder {
 	/**
-	 * Tells whether they were given a group. A group that is everyone's is not asked about.
+	 * Tells whether they have a permission.
 	 *
-	 * @param group the group
-	 * @return whether they have it
+	 * @param permission the permission
+	 * @return whether the platform gives it to them
 	 */
-	boolean holds(@NotNull CommandGroup group);
+	boolean hasPermission(@NotNull String permission);
+
+	/**
+	 * Names the world they are in.
+	 *
+	 * @return the world as the platform names it, such as {@code minecraft:overworld}
+	 */
+	@NotNull String world();
 }

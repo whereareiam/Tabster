@@ -3,39 +3,55 @@ package me.whereareiam.tabster.common.reach;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.tabster.command.CommandWord;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
+import java.util.function.Function;
 
 /**
- * The words of a listed command that are still to be typed.
+ * A command as a group lists it, or the words of it that are still to be typed.
  */
 @EqualsAndHashCode
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-final class CommandRule {
-	private static final String ANY = "*";
-
-	private final List<String> words;
+public final class CommandRule {
+	private final List<WordPattern> words;
 
 	/**
-	 * Reads a command as a group lists it, with or without its slash.
+	 * Reads a command, with or without its slash.
+	 *
+	 * @param command the command, each of its words a {@link WordPattern}
+	 * @return the rule
+	 * @throws IllegalArgumentException when it has no word or one cannot be read
 	 */
-	static @NotNull CommandRule of(@NotNull String command) {
-		String written = command.strip();
-		String words = written.startsWith("/") ? written.substring(1) : written;
-
-		return new CommandRule(List.of(words.strip().split("\\s+")));
+	public static @NotNull CommandRule of(@NotNull String command) {
+		return of(command, WordPattern::of);
 	}
 
 	/**
-	 * Returns what is left of the rule after a word, or empty when the word is another than the rule's next.
+	 * Reads a command each word of which is a regular expression.
+	 *
+	 * @param command the expressions, with a space between them
+	 * @return the rule
+	 * @throws IllegalArgumentException when it has no word or one is no regular expression
 	 */
-	@NotNull Optional<CommandRule> after(@NotNull String word) {
-		String next = words.getFirst();
-		if (!next.equals(ANY) && !next.equals(word)) return Optional.empty();
+	public static @NotNull CommandRule expression(@NotNull String command) {
+		return of(command, WordPattern::expression);
+	}
 
-		return Optional.of(new CommandRule(words.subList(1, words.size())));
+	/**
+	 * Tells how the next word fits.
+	 */
+	@NotNull WordPattern.Match match(@NotNull CommandWord word) {
+		return words.getFirst().match(word);
+	}
+
+	/**
+	 * Returns what is left of the rule after its next word.
+	 */
+	@NotNull CommandRule rest() {
+		return new CommandRule(words.subList(1, words.size()));
 	}
 
 	/**
@@ -43,5 +59,13 @@ final class CommandRule {
 	 */
 	boolean complete() {
 		return words.isEmpty();
+	}
+
+	private static CommandRule of(String command, Function<String, WordPattern> pattern) {
+		String written = command.strip();
+		String words = written.startsWith("/") ? written.substring(1).strip() : written;
+		if (words.isEmpty()) throw new IllegalArgumentException("a command has no word");
+
+		return new CommandRule(Arrays.stream(words.split("\\s+")).map(pattern).toList());
 	}
 }

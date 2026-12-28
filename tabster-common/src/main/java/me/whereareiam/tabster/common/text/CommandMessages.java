@@ -52,15 +52,15 @@ public interface CommandMessages {
 		@NotNull Message done(int groups);
 
 		/**
-		 * Tells that nobody can be given some of the groups yet.
+		 * Tells that nobody can be given some of the permissions the groups ask about yet.
 		 *
-		 * @param groups their ids
+		 * @param permissions the permissions
 		 * @return the message
 		 */
 		@Kind(MessageKind.WARNING)
-		@Default("Nobody can be given these groups <warn>before a restart</warn>, since the server learns of new ones as it starts: "
-				+ "<name>{groups}</name>")
-		@NotNull Message awaitingRestart(@NotNull String groups);
+		@Default("Nobody can be given these permissions <warn>before a restart</warn>, since the server learns of new ones as it starts: "
+				+ "<name>{permissions}</name>")
+		@NotNull Message awaitingRestart(@NotNull String permissions);
 
 		/**
 		 * Tells why the groups stay as they were.

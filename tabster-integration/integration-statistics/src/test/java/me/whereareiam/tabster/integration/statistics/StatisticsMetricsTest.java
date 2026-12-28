@@ -6,7 +6,6 @@ import me.whereareiam.statistica.metric.MetricSet;
 import me.whereareiam.tabster.command.CommandReach;
 import me.whereareiam.tabster.group.GroupHolder;
 import me.whereareiam.tabster.group.GroupService;
-import me.whereareiam.tabster.group.model.CommandGroup;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
@@ -56,8 +55,13 @@ class StatisticsMetricsTest {
 
 	private static final class TwoGroups implements GroupService {
 		@Override
-		public @NotNull List<CommandGroup> groups() {
-			return List.of(CommandGroup.builder().id("everyone").everyone(true).build(), CommandGroup.builder().id("staff").build());
+		public @NotNull List<String> groups() {
+			return List.of("everyone", "staff");
+		}
+
+		@Override
+		public @NotNull List<String> permissions() {
+			throw new UnsupportedOperationException();
 		}
 
 		@Override

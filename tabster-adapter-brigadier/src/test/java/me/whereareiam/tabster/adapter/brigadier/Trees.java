@@ -10,12 +10,13 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import me.whereareiam.tabster.command.CommandReach;
+import me.whereareiam.tabster.common.reach.CommandRule;
+import me.whereareiam.tabster.common.reach.CommandRules;
 import me.whereareiam.tabster.common.reach.DefaultCommandReach;
-import me.whereareiam.tabster.common.reach.GroupReach;
-import me.whereareiam.tabster.group.model.CommandGroup;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * The commands the tests filter, shaped as the game's: subcommands and arguments, an alias that leads to another command,
@@ -38,15 +39,25 @@ final class Trees {
 				.then(word("as").then(value("count", IntegerArgumentType.integer()).redirect(execute)))
 				.then(word("run").redirect(server.getRoot())));
 
+		server.register(word("mode").then(value("mode", StringArgumentType.word())
+				.suggests((context, modes) -> modes.suggest("creative").suggest("survival").buildFuture())
+				.executes(run -> 1)));
+
 		server.register(word("stop").requires(operator -> operator).executes(run -> 1));
 
 		return server;
 	}
 
 	static @NotNull CommandReach listing(@NotNull String... commands) {
-		CommandGroup group = CommandGroup.builder().id("group").commands(List.of(commands)).build();
+		return reach(CommandRules.builder().commands(rules(commands)));
+	}
 
-		return new DefaultCommandReach(List.of(GroupReach.into(group)));
+	static @NotNull CommandReach reach(@NotNull CommandRules.CommandRulesBuilder rules) {
+		return DefaultCommandReach.into(List.of(rules.build()));
+	}
+
+	static @NotNull List<CommandRule> rules(@NotNull String... commands) {
+		return Stream.of(commands).map(CommandRule::of).toList();
 	}
 
 	private static LiteralArgumentBuilder<Boolean> word(String word) {

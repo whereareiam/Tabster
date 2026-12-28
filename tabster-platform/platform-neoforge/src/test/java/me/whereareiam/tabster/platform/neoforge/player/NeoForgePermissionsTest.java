@@ -4,7 +4,6 @@ import me.whereareiam.tabster.adapter.command.definition.CommandsConfig;
 import me.whereareiam.tabster.command.CommandReach;
 import me.whereareiam.tabster.group.GroupHolder;
 import me.whereareiam.tabster.group.GroupService;
-import me.whereareiam.tabster.group.model.CommandGroup;
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
 import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import org.jetbrains.annotations.NotNull;
@@ -22,8 +21,8 @@ class NeoForgePermissionsTest {
 	private final NeoForgePermissions permissions = new NeoForgePermissions(groups, new CommandsConfig());
 
 	@Test
-	void everyGroupAndCommandHasAPermission() {
-		groups.add("staff", false);
+	void whatGroupsAskAboutAndEveryCommandIsRegistered() {
+		groups.asked.add("tabster.group.staff");
 		PermissionGatherEvent.Nodes event = new PermissionGatherEvent.Nodes();
 		permissions.gather(event);
 
@@ -32,26 +31,26 @@ class NeoForgePermissionsTest {
 	}
 
 	@Test
-	void aGroupThatIsNewSinceTheStartAwaitsTheNext() {
-		groups.add("staff", false);
+	void aPermissionThatIsNewSinceTheStartAwaitsTheNext() {
+		groups.asked.add("tabster.group.staff");
 		permissions.gather(new PermissionGatherEvent.Nodes());
 		assertEquals(List.of(), permissions.awaitingRestart());
 
-		groups.add("builder", false);
-		groups.add("everyone", true);
-		assertEquals(List.of("builder"), permissions.awaitingRestart());
+		groups.asked.add("tabster.group.builder");
+		assertEquals(List.of("tabster.group.builder"), permissions.awaitingRestart());
 	}
 
 	private static final class Groups implements GroupService {
-		private final List<CommandGroup> groups = new ArrayList<>();
+		private final List<String> asked = new ArrayList<>();
 
-		private void add(String id, boolean everyone) {
-			groups.add(CommandGroup.builder().id(id).everyone(everyone).build());
+		@Override
+		public @NotNull List<String> groups() {
+			throw new UnsupportedOperationException("The permissions do not ask which groups there are");
 		}
 
 		@Override
-		public @NotNull List<CommandGroup> groups() {
-			return groups;
+		public @NotNull List<String> permissions() {
+			return asked;
 		}
 
 		@Override

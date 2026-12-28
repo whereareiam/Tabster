@@ -1,5 +1,7 @@
 package me.whereareiam.tabster.adapter.brigadier;
 
+import me.whereareiam.tabster.command.CommandReach;
+import me.whereareiam.tabster.common.reach.CommandRules;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -15,9 +17,19 @@ class TypedCommandTest {
 	}
 
 	@Test
-	void aSubcommandBelowAnArgumentCannotBeReachedByItsValue() {
-		assertFalse(allowed("msg invite", "msg invite"));
+	void anArgumentIsListedByItsNameOrItsValue() {
 		assertTrue(allowed("msg hello there", "msg <text>"));
+		assertTrue(allowed("mode survival", "mode survival"));
+		assertFalse(allowed("mode creative", "mode survival"));
+	}
+
+	@Test
+	void aBlockedValueIsBlockedInsideAnotherCommandToo() {
+		CommandReach reach = Trees.reach(CommandRules.builder().commands(Trees.rules("*")).blocked(Trees.rules("mode creative")));
+
+		assertTrue(allowed("mode survival", reach));
+		assertFalse(allowed("mode creative", reach));
+		assertFalse(allowed("execute as 1 run mode creative", reach));
 	}
 
 	@Test
@@ -50,6 +62,10 @@ class TypedCommandTest {
 	}
 
 	private static boolean allowed(String typed, String... listed) {
-		return TypedCommand.of(Trees.server().parse(typed, false), Trees.listing(listed)).allowed();
+		return allowed(typed, Trees.listing(listed));
+	}
+
+	private static boolean allowed(String typed, CommandReach reach) {
+		return TypedCommand.of(Trees.server().parse(typed, false), reach).allowed();
 	}
 }
