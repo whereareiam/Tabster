@@ -77,7 +77,7 @@ jobs:
   journeys:
     name: Journeys
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -86,7 +86,7 @@ jobs:
 
       - uses: whereareiam/devops/primitive/setup/gradle@v3
 
-      # The server and its prepared workspace the build cache job on dev left, instead of downloading them again.
+      # The servers and their prepared workspaces the build cache job on dev left, instead of downloading them again.
       - uses: whereareiam/anvil-actions/setup@v1
 
       - name: Run the journeys
