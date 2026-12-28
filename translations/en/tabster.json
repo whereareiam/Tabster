@@ -1,0 +1,18 @@
+{
+  "topic": {
+    "commands": "Commands"
+  },
+  "command": {
+    "unknown": "You have <bad>no command</bad> called <command>/{command}</command>.",
+    "reload": {
+      "done": "There {groups, plural, one {is <number>#</number> group} other {are <number>#</number> groups}} now, and every player has <good>their commands</good>.",
+      "awaiting-restart": "Nobody can be given these groups <warn>before a restart</warn>, since the server learns of new ones as it starts: <name>{groups}</name>",
+      "failed": "The groups are <bad>not reloaded</bad>: <soft>{reason}</soft>"
+    },
+    "hidden": {
+      "list": "Hidden from <player>{player}</player>, {count, plural, one {<number>#</number> command} other {<number>#</number> commands}}: <command>{commands}</command>",
+      "none": "There is <good>nothing hidden</good> from <player>{player}</player>.",
+      "offline": "The player <player>{player}</player> is <bad>not online</bad>."
+    }
+  }
+}

@@ -1,0 +1,38 @@
+import me.whereareiam.toolkit.shipshape.rule.language.LanguageRules
+import me.whereareiam.toolkit.versioning.extension.ToolkitVersioningExtension
+
+plugins {
+	// Here for the defaults every module's descriptor takes, and in the modules that declare libraries.
+	alias(libs.plugins.attache)
+	alias(libs.plugins.toolkit.shipshape)
+	alias(libs.plugins.toolkit.versioning)
+	alias(libs.plugins.toolkit.distribution)
+}
+
+description = "Tabster: players see and run only the commands their groups list"
+
+// The release's version from VERSION, or a development build named after the last release and the commits since.
+allprojects {
+	version = rootProject.extensions.getByType<ToolkitVersioningExtension>().resolvedVersion().get()
+}
+
+// Files a development build or a release ships; assembleDistribution writes them to build/distribution.
+toolkitDistribution {
+	file("API", ":tabster-api", "jar")
+	file("NEOFORGE", ":tabster-platform:platform-neoforge", "jar")
+}
+
+attache {
+	transitive.set(true)
+	repository("https://registry.whereareiam.me/maven/packages")
+}
+
+// Every module's Java and build files are held to the general rules, a task per subject; `check` runs them.
+shipshape {
+	packageRoots.add("me.whereareiam.tabster")
+	javaRelease = 21
+	roleFolders.add("mixin")
+
+	exempt(LanguageRules.FORCED_STATIC, "me.whereareiam.tabster.platform.neoforge.TabsterDoor.commands",
+		"The game makes the mixins, which reach Tabster's parts only statically")
+}

@@ -1,1 +1,13 @@
-/.idea/
+# IDE files
+.idea/
+.vscode/
+
+# Gradle
+.gradle/
+.kotlin/
+build/
+bin/
+
+# NeoForge run folders
+run/
+runs/

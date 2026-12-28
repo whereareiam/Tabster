@@ -1,0 +1,75 @@
+[versions]
+
+# plugins
+freefair = "9.8.3"
+moddev = "2.0.151"
+toolkit = "0.5.0-dev.36+66ae328"
+
+# the NeoForge Tabster is built against, for Minecraft 1.21.1
+neoforge = "21.1.252"
+
+# The owner's libraries. A NeoForge server loads one copy of each for all its mods, the newest any of them declares, so
+# these move together with those of the other mods a server runs.
+attache = "2.0.0"
+configura = "3.1.0"
+semantica = "0.0.1-dev.86+84a9ef0"
+keystone = "2.0.0-dev.58+af4ebaf"
+commandant = "2.0.0-dev.38+450c75f"
+
+guice = "7.0.0"
+# the versions Minecraft 1.21.1 ships
+brigadier = "1.3.10"
+slf4j = "2.0.9"
+adventure = "4.26.1"
+cloud = "2.1.0"
+# the one Cloud for NeoForge that loads on Minecraft 1.21.1; later ones need 1.21.9 and newer
+cloud-neoforge = "2.0.0-beta.9"
+
+annotations = "26.1.0"
+
+# testing
+junit = "6.1.3"
+anvil = "3.0.0-dev.232+f381f9c"
+
+[libraries]
+
+# plugins, for build-logic
+lombok-plugin = { group = "io.freefair.gradle", name = "lombok-plugin", version.ref = "freefair" }
+toolkit-publish-maven = { group = "me.whereareiam.toolkit", name = "publish-maven", version.ref = "toolkit" }
+toolkit-architecture = { group = "me.whereareiam.toolkit", name = "architecture", version.ref = "toolkit" }
+
+attache-neoforge = { group = "me.whereareiam", name = "attache-neoforge", version.ref = "attache" }
+configura = { group = "me.whereareiam", name = "configura", version.ref = "configura" }
+semantica-common = { group = "me.whereareiam.semantica", name = "semantica-common", version.ref = "semantica" }
+semantica-processor = { group = "me.whereareiam.semantica", name = "semantica-processor", version.ref = "semantica" }
+semantica-source-file = { group = "me.whereareiam.semantica", name = "source-file", version.ref = "semantica" }
+semantica-syntax-icu = { group = "me.whereareiam.semantica", name = "syntax-icu", version.ref = "semantica" }
+keystone-api = { group = "me.whereareiam", name = "keystone-api", version.ref = "keystone" }
+keystone-platform-neoforge = { group = "me.whereareiam", name = "keystone-platform-neoforge-1.21.1", version.ref = "keystone" }
+commandant = { group = "me.whereareiam", name = "commandant", version.ref = "commandant" }
+commandant-neoforge = { group = "me.whereareiam", name = "commandant-neoforge", version.ref = "commandant" }
+
+guice = { group = "com.google.inject", name = "guice", version.ref = "guice" }
+brigadier = { group = "com.mojang", name = "brigadier", version.ref = "brigadier" }
+slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
+adventure-api = { group = "net.kyori", name = "adventure-api", version.ref = "adventure" }
+cloud-annotations = { group = "org.incendo", name = "cloud-annotations", version.ref = "cloud" }
+cloud-core = { group = "org.incendo", name = "cloud-core", version.ref = "cloud" }
+cloud-neoforge = { group = "org.incendo", name = "cloud-neoforge", version.ref = "cloud-neoforge" }
+annotations = { group = "org.jetbrains", name = "annotations", version.ref = "annotations" }
+
+# testing
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit" }
+junit-platform = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junit" }
+anvil-protocol-mcprotocol = { group = "me.whereareiam.anvil", name = "protocol-mcprotocol", version.ref = "anvil" }
+
+[plugins]
+attache = { id = "me.whereareiam.attache", version.ref = "attache" }
+semantica = { id = "me.whereareiam.semantica", version.ref = "semantica" }
+toolkit-distribution = { id = "me.whereareiam.toolkit.distribution", version.ref = "toolkit" }
+toolkit-versioning = { id = "me.whereareiam.toolkit.versioning", version.ref = "toolkit" }
+toolkit-shipshape = { id = "me.whereareiam.toolkit.shipshape", version.ref = "toolkit" }
+anvil = { id = "me.whereareiam.anvil", version.ref = "anvil" }
+anvil-junit = { id = "me.whereareiam.anvil.junit", version.ref = "anvil" }
+anvil-capability-default = { id = "me.whereareiam.anvil.capability.default", version.ref = "anvil" }
+anvil-platform-neoforge = { id = "me.whereareiam.anvil.platform.neoforge", version.ref = "anvil" }
