@@ -11,3 +11,6 @@ bin/
 # NeoForge run folders
 run/
 runs/
+
+# Documentation site
+.scriptorium/

@@ -1,0 +1,61 @@
+{
+  "name": "Tabster",
+  "description": "Show players only the commands you allow them.",
+  "logo": "docs/assets/logo.svg",
+  "favicon": "docs/assets/logo.svg",
+  "state": {
+    "bundling": {
+      "captions": [
+        "Hiding commands nobody asked about.",
+        "Forgetting that /op ever existed.",
+        "Teaching tab completion to keep a secret.",
+        "Answering \"no such command\" with a straight face.",
+        "Checking requirements, last as always."
+      ]
+    }
+  },
+  "urls": {
+    "github": "https://github.com/whereareiam/Tabster"
+  },
+  "links": [
+    {
+      "type": "icon",
+      "label": "GitHub",
+      "icon": "github",
+      "url": "https://github.com/whereareiam/Tabster",
+      "external": true
+    },
+    {
+      "type": "icon",
+      "label": "Discord",
+      "icon": "discord",
+      "url": "https://discord.arcadeya.com",
+      "external": true
+    }
+  ],
+  "versions": {
+    "home": "dev",
+    "include": [
+      {
+        "type": "branch",
+        "pattern": "release/*"
+      },
+      {
+        "type": "tag",
+        "pattern": "*"
+      }
+    ],
+    "meta": {
+      "dev": {
+        "label": "Development",
+        "theme": {
+          "primary": "hsl(28 100% 56%)",
+          "primaryForeground": "hsl(0 0% 7%)",
+          "ring": "hsl(28 100% 56%)",
+          "accent": "hsla(28 100% 56% / 0.14)",
+          "accentForeground": "hsl(28 100% 86%)"
+        }
+      }
+    }
+  }
+}

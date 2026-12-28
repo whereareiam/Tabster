@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Tabster</title>
+  <rect width="128" height="128" rx="28" fill="#141210"/>
+  <rect x="26" y="29" width="76" height="14" rx="7" fill="#3A332C"/>
+  <path d="M38 54h12L38 74H26z" fill="#FF7A1A"/>
+  <rect x="56" y="54" width="46" height="20" rx="10" fill="#FF7A1A"/>
+  <rect x="26" y="85" width="76" height="14" rx="7" fill="#3A332C"/>
+</svg>
