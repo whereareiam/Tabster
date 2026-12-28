@@ -1,6 +1,6 @@
 ---
 title: Conditions
-description: Decide who a group is for, by permission, world, server or time.
+description: Decide who a group is for, by permission, world, server, proxy or time.
 ---
 
 `requires` stands last in a group. All of its conditions have to hold; `[]` is everyone, and a group without `requires` is an error.
@@ -10,6 +10,7 @@ description: Decide who a group is for, by permission, world, server or time.
 | `permission: tabster.group.vip` | for players with the permission; of several, one is enough |
 | `world: "*:the_nether"` | in this world; also a list |
 | `server: [survival-*, private-*]` | on servers with such a name |
+| `proxy: eu-*` | on proxies with such a name; never on a server |
 | `time: {from: "18:00", to: "22:00"}` | between these times of the server's clock |
 | `condition: vip` | when the [named condition](#name-a-condition) does |
 | `any: [...]` | when one of these conditions does |
@@ -21,7 +22,9 @@ A player gets their commands again within a second when a permission, their worl
 
 ## Permissions
 
-The mod that decides permissions on the server gives them; without one, operators have them all. NeoForge learns of permissions only as the server starts, so nobody has a new one before the next restart. `/tabster reload` names those.
+The mod or plugin that decides permissions gives them. Without one, operators have them all on a server, and nobody has any on a proxy. A proxy asks its own permissions plugin, not that of the server a player is on.
+
+NeoForge learns of permissions only as the server starts, so nobody has a new one before the next restart. `/tabster reload` names those.
 
 ## Spare someone from a block
 
@@ -54,10 +57,22 @@ groups:
 
 ## Several servers, one configuration
 
-The condition `server` needs the server's name. Give each one its own through the environment variable `TABSTER_SERVER`, or in `config/tabster/settings.yml`:
+The conditions `server` and `proxy` need names. Give each server and proxy its own through the environment variable `TABSTER_SERVER`, or in `settings.yml`:
 
 ```yaml
 server: survival-1
 ```
 
-The variable comes first, so all servers can share the same files.
+The variable comes first, so all of them can share the same files.
+
+## On a proxy
+
+A proxy knows where each player is, so the same groups work there:
+
+| Condition | Asks about |
+| --- | --- |
+| `server` | the server the player is on, by its name in `velocity.toml` |
+| `world` | the player's world on that server |
+| `proxy` | the proxy's own name, from `TABSTER_SERVER` or `settings.yml` |
+
+Give a server the same name in `velocity.toml` and in its own settings if both run Tabster with shared files.

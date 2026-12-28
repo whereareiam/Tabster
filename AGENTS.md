@@ -6,14 +6,14 @@
 
 - `./gradlew test`
 - `./gradlew check assembleDistribution` (what the CI checks run: the tests, Shipshape's rules, the module boundaries, and the journeys compiled)
-- `./gradlew :tabster-testing:anvilTest` (the live journeys, on a real NeoForge server)
+- `./gradlew :tabster-testing:anvilTest` (the live journeys, on real servers and a proxy; `--tests '*NetworkJourneyTest'` runs some of them)
 - `./gradlew :tabster-common:translationsExport` (writes `translations/en/tabster.json` from the `@Messages` interfaces; run it when a text changes)
 
 `assembleDistribution` collects the shipped files under their final names in `build/distribution/`; the root `toolkitDistribution` block declares them, and workflows upload that directory as it is. `VERSION` sets the version; without it, Toolkit names a development build from git.
 
 ### Live Tests
 
-`tabster-testing` starts the packaged jar on a real server through Anvil and drives simulated players through it. What a player sees in tab completion, what typing a hidden command answers, and that a reload reaches whoever is online are only proven there: a change to the platform module needs a journey. A failed journey keeps its server under `tabster-testing/build/anvil/`; read its `logs/latest.log`.
+`tabster-testing` starts the packaged jars on real servers and a proxy through Anvil and drives simulated players through it. What a player sees in tab completion, what typing a hidden command answers, and that a reload reaches whoever is online are only proven there: a change to a platform module needs a journey. `FilterJourneyTest` holds every server platform to the same steps, on the oldest and newest server of each, and `NetworkJourneyTest` a proxy; `scenario/` describes the servers. A failed journey keeps its server under `tabster-testing/build/anvil/`; read its `logs/latest.log`.
 
 ### Rules The Build Holds
 
@@ -25,21 +25,29 @@ Shipshape (`check`) holds every module's Java and build files to the general rul
 tabster-api/                contracts: groups, and how far a command reaches
 tabster-common/             the group files, their conditions, how groups combine, the settings and texts
 tabster-adapter-brigadier/  a player's typed command, tab completion and command tree, in Brigadier's terms
+tabster-adapter-packetevents/  what clients are sent about commands, read and filtered through PacketEvents
 tabster-adapter-command/    Tabster's own commands
 tabster-integration/
   integration-statistics/   the usage statistics, sent to FastStats through Statistica
 tabster-platform/
+  platform-common/          what plugins share: online players, the filter of their clients, the wiring
   platform-neoforge/        the mod: mixins, permissions, and the wiring of the parts
+  platform-bukkit/
+    bukkit-common/          the plugin on a Bukkit server: its start and stop, players, events
+    bukkit-paper/           Paper: its events, or PacketEvents where that is installed
+    bukkit-spigot/          Spigot: PacketEvents
+  platform-velocity/        the proxy: players, their servers and worlds, whose commands it filters
 tabster-testing/            live journeys
 ```
 
 - `tabster-api` and `tabster-common` know neither Minecraft nor Brigadier, and `tabster-adapter-brigadier` knows no platform, so a further platform adds only a module in `tabster-platform/`
 - the platform module wires and touches the game; a rule about commands belongs in `tabster-common` or the Brigadier adapter, with unit tests
 - the configuration is read by Configura, conditions are Conditia's, and Strata is there for the first change of a file's layout: such a change comes with a migration in `ConfigFormat`, so an administrator's file is never refused after an update
-- Tabster registers `permission`, `world` and `server` at Conditia for its own `GroupHolder`; anything a condition asks about a player goes through that contract, never through a platform
-- the libraries are not in the jar: a module declares them with `attache(...)`, and Attache's locator loads one version of each for every mod of the server. Statistica and FastStats alone are in the jar, relocated, because other mods bring FastStats under its own name
+- Tabster registers `permission`, `world`, `server` and `proxy` at Conditia for its own `GroupHolder`; anything a condition asks about a player goes through that contract, never through a platform
+- the libraries are not in the jar: a module declares them with `attache(...)`, and on NeoForge Attache's locator loads one version of each for every mod of the server. A plugin's jar carries Attache itself, which downloads them on the first start and renames below `me.whereareiam.tabster.library` those that other plugins bring too. Statistica and FastStats alone are in the jar, relocated, because other mods bring FastStats under its own name
+- PacketEvents is a plugin of its own that administrators install, never part of a jar: Spigot and Velocity need it, Paper uses it when it is there
 - the statistics send only values Tabster itself defines, never a name of a player, group or command; a new metric gets its data source in the FastStats project `tabster`, a line in `docs/content/statistics/`, and a look in the journey that reads what leaves the server
-- `build-logic` holds what modules share: `module-java` for every module, `module-api` for a published one, `module-assembly` for one that wires the others
+- `build-logic` holds what modules share: `module-java` for every module, `module-api` for a published one, `module-assembly` for one that wires the others, `module-plugin` for one that becomes a plugin's jar
 
 ### What Must Stay True
 
@@ -50,7 +58,7 @@ tabster-testing/            live journeys
 - a group without `requires` is an error, never everyone's: a forgotten line must not hand out commands
 - a value that cannot be decided before it is typed stays possible in the command tree, and is decided when it is suggested or run
 - an unlisted argument stays in the tree a client gets, without its suggestions, because the client signs chat by it
-- a group file that cannot be used stops the start, and a reload keeps the groups as they were; Tabster never falls back to showing every command
+- a group file that cannot be used stops the start, of a plugin by shutting its server or proxy down, and a reload keeps the groups as they were; Tabster never falls back to showing every command
 
 ## Documentation
 
