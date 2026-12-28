@@ -16,11 +16,11 @@ permissions:
 
 jobs:
   # A pull request reads the caches of dev and the ones of its own runs, so without this one its first checks would
-  # compile everything and download Anvil's server again.
+  # compile everything and download Anvil's servers again.
   journeys:
     name: Prepare for the checks
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,5 +36,5 @@ jobs:
 
       # A push that changes nothing the journeys depend on would get their result from the Gradle cache, start no server
       # and leave nothing to save; --rerun prevents it.
-      - name: Prepare the server of the journeys
+      - name: Prepare the servers of the journeys
         run: ./gradlew --no-daemon :tabster-testing:anvilTest --rerun
