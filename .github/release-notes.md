@@ -1,7 +1,7 @@
 ---
-version: 2.0.0
+version: 2.0.1
 ---
 
-# Update 2.0.0 - A whole new plugin
+# Update 2.0.1 - Lighter on NeoForge servers
 
-Tabster 2 is a whole new plugin and shares nothing with Tabster 1. Players see and run only the commands their groups list, on NeoForge, Paper and Spigot servers and on Velocity proxies.
+On NeoForge, Tabster now checks each player's commands with that player instead of all of them at once. Servers that tick their players side by side no longer have to pause for it.
