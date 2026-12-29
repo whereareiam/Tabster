@@ -56,6 +56,7 @@ tabster-testing/            live journeys
 - a hidden command and an unknown one get the same answer, so nobody learns that it exists
 - `blocked` wins over every group; otherwise what one group of a player allows works, and there are no priorities
 - a group without `requires` is an error, never everyone's: a forgotten line must not hand out commands
+- on NeoForge, a player is only looked at with their own tick, never everyone with the server's: a server may tick its players side by side (`checkServerTick`)
 - a value that cannot be decided before it is typed stays possible in the command tree, and is decided when it is suggested or run
 - an unlisted argument stays in the tree a client gets, without its suggestions, because the client signs chat by it
 - a group file that cannot be used stops the start, of a plugin by shutting its server or proxy down, and a reload keeps the groups as they were; Tabster never falls back to showing every command

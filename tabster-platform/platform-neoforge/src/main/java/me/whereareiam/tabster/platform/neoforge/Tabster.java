@@ -18,7 +18,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -44,7 +44,7 @@ public final class Tabster {
 		NeoForge.EVENT_BUS.addListener(injector.getInstance(NeoForgePermissions.class)::gather);
 
 		CommandRefresh refresh = injector.getInstance(CommandRefresh.class);
-		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, refresh::tick);
+		NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, refresh::tick);
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, refresh::leave);
 
 		TabsterStatistics statistics = injector.getInstance(TabsterStatistics.class);

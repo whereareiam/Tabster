@@ -110,3 +110,12 @@ tasks.shadowJar {
 	relocate("dev.faststats", "me.whereareiam.tabster.library.faststats")
 	exclude("META-INF/maven/**", "META-INF/versions/*/module-info.class", "module-info.class")
 }
+
+// Each player is looked at with their own tick, never all of them with the server's.
+val checkServerTick = tasks.register<ServerTickCheck>("checkServerTick") {
+	jar.set(tasks.shadowJar.flatMap { it.archiveFile })
+}
+
+tasks.check {
+	dependsOn(checkServerTick)
+}

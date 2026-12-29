@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -180,6 +181,28 @@ class DefaultGroupServiceTest {
 
 		assertEquals(service.reach(NOBODY), service.reach(new Someone("b", "", Set.of("anything"))));
 		assertNotEquals(service.reach(NOBODY), service.reach(new Someone("a", "", Set.of())));
+	}
+
+	// A server may tick its players side by side, and asks about each where they tick.
+	@Test
+	void playersAskedAboutAtOnceGetTheirOwnGroups() throws IOException {
+		write("any", """
+				conditions:
+				  builder:
+				    - permission: tabster.group.builder
+				groups:
+				  - {id: everyone, commands: [msg], requires: []}
+				  - {id: builder, commands: [fly], requires: [{condition: builder}, {world: "*:overworld"}]}
+				""");
+		DefaultGroupService service = service("");
+		GroupHolder builder = new Someone("minecraft:overworld", "", Set.of("tabster.group.builder"));
+		CommandReach builders = service.reach(builder);
+		CommandReach nobodys = service.reach(NOBODY);
+		assertNotEquals(builders, nobodys);
+
+		assertTrue(IntStream.range(0, 20_000).parallel().allMatch(turn -> turn % 2 == 0
+				? service.reach(builder).equals(builders)
+				: service.reach(NOBODY).equals(nobodys)));
 	}
 
 	@Test
