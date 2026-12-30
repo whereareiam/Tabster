@@ -8,7 +8,7 @@ version = "${version}"
 displayName = "Tabster"
 description = "Players see and run only the commands their groups list"
 authors = "whereareiam"
-# A server mod alone: clients join with or without tabster_client.
+# Optional on clients: clients without it still join, and clients with it also filter client-side mod commands.
 displayTest = "IGNORE_ALL_VERSION"
 
 [[dependencies.tabster]]
@@ -16,14 +16,17 @@ modId = "neoforge"
 type = "required"
 versionRange = "[21.1,)"
 ordering = "NONE"
-side = "SERVER"
+side = "BOTH"
 
 [[dependencies.tabster]]
 modId = "minecraft"
 type = "required"
 versionRange = "[1.21.1,1.21.2)"
 ordering = "NONE"
-side = "SERVER"
+side = "BOTH"
 
 [[mixins]]
 config = "tabster.mixins.json"
+
+[[mixins]]
+config = "tabster_client.mixins.json"
