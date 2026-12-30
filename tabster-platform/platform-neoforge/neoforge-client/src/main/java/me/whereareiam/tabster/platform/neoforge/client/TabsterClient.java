@@ -15,8 +15,8 @@ import org.jetbrains.annotations.NotNull;
  */
 @Mod(value = TabsterClient.ID, dist = Dist.CLIENT)
 public final class TabsterClient {
-	/** Tabster client's mod id. */
-	public static final String ID = "tabster_client";
+	/** Tabster's mod id. */
+	public static final String ID = "tabster";
 
 	/**
 	 * Starts Tabster's client listener.

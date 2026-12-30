@@ -20,7 +20,7 @@ neoForge {
 	version = libs.versions.neoforge.get()
 
 	mods {
-		create("tabster_client") {
+		create("tabster") {
 			sourceSet(sourceSets.main.get())
 			clientParts.forEach { sourceSet(it) }
 			sourceSet(commonMain)
@@ -29,7 +29,7 @@ neoForge {
 
 	unitTest {
 		enable()
-		testedMod = mods["tabster_client"]
+		testedMod = mods["tabster"]
 	}
 }
 

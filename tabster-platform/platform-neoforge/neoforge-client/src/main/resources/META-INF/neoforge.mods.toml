@@ -3,7 +3,7 @@ loaderVersion = "[1,)"
 license = "Apache-2.0"
 
 [[mods]]
-modId = "tabster_client"
+modId = "tabster"
 version = "${version}"
 displayName = "Tabster Client"
 description = "Filters client-side mod commands using the rules sent by a Tabster server"
@@ -11,14 +11,14 @@ authors = "whereareiam"
 # Optional on clients: joins servers with or without Tabster.
 displayTest = "IGNORE_ALL_VERSION"
 
-[[dependencies.tabster_client]]
+[[dependencies.tabster]]
 modId = "neoforge"
 type = "required"
 versionRange = "[21.1,)"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies.tabster_client]]
+[[dependencies.tabster]]
 modId = "minecraft"
 type = "required"
 versionRange = "[1.21.1,1.21.2)"

@@ -20,7 +20,6 @@ allprojects {
 toolkitDistribution {
 	file("API", ":tabster-api", "jar")
 	file("NEOFORGE", ":tabster-platform:platform-neoforge:neoforge-server", "shadowJar")
-	file("NEOFORGE-CLIENT", ":tabster-platform:platform-neoforge:neoforge-client", "jar")
 	file("PAPER", ":tabster-platform:platform-bukkit:bukkit-paper", "shadowJar")
 	file("SPIGOT", ":tabster-platform:platform-bukkit:bukkit-spigot", "shadowJar")
 	file("VELOCITY", ":tabster-platform:platform-velocity", "shadowJar")
