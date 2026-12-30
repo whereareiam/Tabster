@@ -2,6 +2,7 @@ package me.whereareiam.tabster.common.reach;
 
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.tabster.command.CommandWord;
 import org.jetbrains.annotations.NotNull;
@@ -16,6 +17,7 @@ import java.util.function.Function;
 @EqualsAndHashCode
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CommandRule {
+	@Getter
 	private final List<WordPattern> words;
 
 	/**
@@ -38,6 +40,19 @@ public final class CommandRule {
 	 */
 	public static @NotNull CommandRule expression(@NotNull String command) {
 		return of(command, WordPattern::expression);
+	}
+
+	/**
+	 * Builds a rule from already-parsed word patterns.
+	 *
+	 * @param words the words of the rule, nonempty
+	 * @return the rule
+	 * @throws IllegalArgumentException when no word is given
+	 */
+	public static @NotNull CommandRule ofWords(@NotNull List<WordPattern> words) {
+		if (words.isEmpty()) throw new IllegalArgumentException("a command has no word");
+
+		return new CommandRule(List.copyOf(words));
 	}
 
 	/**

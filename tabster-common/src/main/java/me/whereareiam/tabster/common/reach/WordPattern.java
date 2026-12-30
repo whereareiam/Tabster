@@ -2,6 +2,7 @@ package me.whereareiam.tabster.common.reach;
 
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.tabster.command.CommandWord;
 import org.jetbrains.annotations.NotNull;
@@ -24,7 +25,9 @@ public final class WordPattern {
 	private static final String ARGUMENT = "<";
 	private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
 
+	@Getter
 	private final String written;
+	@Getter
 	private final boolean expression;
 	@EqualsAndHashCode.Exclude
 	private final List<Alternative> alternatives;

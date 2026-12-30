@@ -10,13 +10,18 @@ import me.whereareiam.tabster.adapter.brigadier.CommandTree;
 import me.whereareiam.tabster.adapter.brigadier.ListedSuggestions;
 import me.whereareiam.tabster.adapter.brigadier.TypedCommand;
 import me.whereareiam.tabster.command.CommandReach;
+import me.whereareiam.tabster.common.group.DefaultGroupService;
+import me.whereareiam.tabster.common.reach.CommandRules;
+import me.whereareiam.tabster.common.reach.DefaultCommandReach;
 import me.whereareiam.tabster.common.settings.ServerName;
-import me.whereareiam.tabster.group.GroupService;
 import me.whereareiam.tabster.platform.common.player.Refusals;
+import me.whereareiam.tabster.platform.neoforge.network.ClientCommandsPayload;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -28,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class PlayerFilter {
-	private final GroupService groups;
+	private final DefaultGroupService groups;
 	private final NeoForgePermissions permissions;
 	private final ServerName name;
 	private final Refusals refusals;
@@ -45,8 +50,12 @@ public final class PlayerFilter {
 	 * @return those a group of the player shows
 	 */
 	public <S> @NotNull RootCommandNode<S> listed(@NotNull ServerPlayer player, @NotNull RootCommandNode<S> root) {
-		CommandReach reach = reach(player);
+		List<CommandRules> active = groups.rules(new GamePlayer(player, permissions, name));
+		CommandReach reach = DefaultCommandReach.into(active);
 		told.put(player.getUUID(), reach);
+
+		if (player.connection != null && player.connection.hasChannel(ClientCommandsPayload.TYPE))
+			PacketDistributor.sendToPlayer(player, new ClientCommandsPayload(active));
 
 		return CommandTree.listed(root, reach);
 	}

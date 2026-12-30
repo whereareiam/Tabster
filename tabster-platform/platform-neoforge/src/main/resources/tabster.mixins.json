@@ -7,5 +7,9 @@
     "CommandsMixin",
     "PlayerConnectionMixin"
   ],
+  "client": [
+    "ClientCommandHandlerAccessor",
+    "ClientCommandHandlerMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }

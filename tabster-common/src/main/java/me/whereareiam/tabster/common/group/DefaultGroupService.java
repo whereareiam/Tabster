@@ -5,6 +5,7 @@ import com.google.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.tabster.command.CommandReach;
 import me.whereareiam.tabster.common.condition.ConditionReading;
+import me.whereareiam.tabster.common.reach.CommandRules;
 import me.whereareiam.tabster.common.reach.DefaultCommandReach;
 import me.whereareiam.tabster.group.GroupHolder;
 import me.whereareiam.tabster.group.GroupService;
@@ -54,6 +55,22 @@ public final class DefaultGroupService implements GroupService {
 			if (known.add(failure.getMessage())) log.error("Players have no commands while a condition fails", failure);
 
 			return DefaultCommandReach.nowhere();
+		}
+	}
+
+	/**
+	 * Lists the command rules of every group whose conditions the holder meets now.
+	 *
+	 * @param holder who may have groups
+	 * @return the active group rules, empty while a condition fails
+	 */
+	public @NotNull List<CommandRules> rules(@NotNull GroupHolder holder) {
+		try {
+			return catalog.rules(holder);
+		} catch (GroupException failure) {
+			if (known.add(failure.getMessage())) log.error("Players have no commands while a condition fails", failure);
+
+			return List.of();
 		}
 	}
 

@@ -6,6 +6,7 @@ import me.whereareiam.tabster.common.condition.GroupConditions;
 import me.whereareiam.tabster.common.group.config.CommandLists;
 import me.whereareiam.tabster.common.group.config.GroupEntry;
 import me.whereareiam.tabster.common.group.config.GroupsDocument;
+import me.whereareiam.tabster.common.reach.CommandRules;
 import me.whereareiam.tabster.common.reach.DefaultCommandReach;
 import me.whereareiam.tabster.group.GroupHolder;
 import me.whereareiam.tabster.group.exception.GroupException;
@@ -53,7 +54,16 @@ final class GroupCatalog {
 	 * @throws GroupException when a condition has no answer
 	 */
 	@NotNull CommandReach reach(@NotNull GroupHolder holder) {
-		return DefaultCommandReach.into(groups.stream().flatMap(group -> group.rulesOf(holder)).toList());
+		return DefaultCommandReach.into(rules(holder));
+	}
+
+	/**
+	 * Lists the command rules of every group that counts for someone.
+	 *
+	 * @throws GroupException when a condition has no answer
+	 */
+	@NotNull List<CommandRules> rules(@NotNull GroupHolder holder) {
+		return groups.stream().flatMap(group -> group.rulesOf(holder)).toList();
 	}
 
 	// Each is asked for once every one has its name, since they may use each other in any order.
