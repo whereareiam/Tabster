@@ -15,14 +15,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ClientCommandFilterTest {
+	private final ClientCommandFilter filter = new ClientCommandFilter();
+
 	@AfterEach
 	void clear() {
-		ClientCommandFilter.clear();
+		filter.clear();
 	}
 
 	@Test
 	void leavesClientCommandsUnfilteredWhenNoReachIsSet() {
-		RootCommandNode<CommandSourceStack> filtered = ClientCommandFilter.filter(clientTree());
+		RootCommandNode<CommandSourceStack> filtered = filter.filter(clientTree());
 
 		assertNotNull(filtered.getChild("flywheel"));
 		assertNotNull(filtered.getChild("fzzy_config_restart"));
@@ -34,9 +36,9 @@ class ClientCommandFilterTest {
 		CommandRules rules = CommandRules.builder()
 				.command(CommandRule.of("allowed"))
 				.build();
-		ClientCommandFilter.update(DefaultCommandReach.into(List.of(rules)));
+		filter.update(DefaultCommandReach.into(List.of(rules)));
 
-		RootCommandNode<CommandSourceStack> filtered = ClientCommandFilter.filter(clientTree());
+		RootCommandNode<CommandSourceStack> filtered = filter.filter(clientTree());
 
 		assertNotNull(filtered.getChild("allowed"));
 		assertNull(filtered.getChild("flywheel"));

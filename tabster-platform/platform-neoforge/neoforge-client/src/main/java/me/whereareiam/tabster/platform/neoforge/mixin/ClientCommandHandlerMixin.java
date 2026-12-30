@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
-import me.whereareiam.tabster.platform.neoforge.client.ClientCommandFilter;
+import me.whereareiam.tabster.platform.neoforge.client.ClientCommandDoor;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.neoforged.neoforge.client.ClientCommandHandler;
@@ -40,7 +40,7 @@ abstract class ClientCommandHandlerMixin {
 			CommandNode<CommandSourceStack> clientRoot,
 			@Local(argsOnly = true) CommandDispatcher<SharedSuggestionProvider> serverCommands
 	) {
-		RootCommandNode<CommandSourceStack> filtered = ClientCommandFilter.merge(
+		RootCommandNode<CommandSourceStack> filtered = ClientCommandDoor.filter().merge(
 				(RootCommandNode<CommandSourceStack>) clientRoot,
 				serverCommands.getRoot()
 		);

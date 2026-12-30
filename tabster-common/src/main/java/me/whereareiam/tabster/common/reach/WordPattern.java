@@ -26,7 +26,7 @@ public final class WordPattern {
 	private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
 
 	@Getter
-	private final String written;
+	private final @NotNull String written;
 	@Getter
 	private final boolean expression;
 	@EqualsAndHashCode.Exclude

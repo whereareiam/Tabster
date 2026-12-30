@@ -18,21 +18,24 @@ public final class TabsterClient {
 	/** Tabster's mod id. */
 	public static final String ID = "tabster";
 
+	private final ClientCommandFilter filter = new ClientCommandFilter();
+
 	/**
 	 * Starts Tabster's client listener.
 	 *
 	 * @param modBus the mod's event bus
 	 */
 	public TabsterClient(@NotNull IEventBus modBus) {
-		modBus.addListener(TabsterClient::registerPayloads);
-		NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> ClientCommandFilter.clear());
+		ClientCommandDoor.open(filter);
+		modBus.addListener(this::registerPayloads);
+		NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> filter.clear());
 	}
 
-	private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+	private void registerPayloads(RegisterPayloadHandlersEvent event) {
 		event.registrar("1").optional().playToClient(
 				ClientCommandsPayload.TYPE,
 				ClientCommandsPayload.STREAM_CODEC,
-				(payload, context) -> context.enqueueWork(() -> ClientCommandFilter.update(payload.reach()))
+				(payload, context) -> context.enqueueWork(() -> filter.update(payload.reach()))
 		);
 	}
 }
