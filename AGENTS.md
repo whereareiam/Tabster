@@ -31,7 +31,10 @@ tabster-integration/
   integration-statistics/   the usage statistics, sent to FastStats through Statistica
 tabster-platform/
   platform-common/          what plugins share: online players, the filter of their clients, the wiring
-  platform-neoforge/        the mod: mixins, permissions, and the wiring of the parts
+  platform-neoforge/
+    neoforge-protocol/      the optional network payload shared by the server and client mods
+    neoforge-server/        the server mod: mixins, permissions, and the wiring of the parts
+    neoforge-client/        the optional client mod: filters client-side mod commands using server rules
   platform-bukkit/
     bukkit-common/          the plugin on a Bukkit server: its start and stop, players, events
     bukkit-paper/           Paper: its events, or PacketEvents where that is installed

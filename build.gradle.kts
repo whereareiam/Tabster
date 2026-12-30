@@ -19,7 +19,8 @@ allprojects {
 // Files a development build or a release ships; assembleDistribution writes them to build/distribution.
 toolkitDistribution {
 	file("API", ":tabster-api", "jar")
-	file("NEOFORGE", ":tabster-platform:platform-neoforge", "shadowJar")
+	file("NEOFORGE", ":tabster-platform:platform-neoforge:neoforge-server", "shadowJar")
+	file("NEOFORGE-CLIENT", ":tabster-platform:platform-neoforge:neoforge-client", "jar")
 	file("PAPER", ":tabster-platform:platform-bukkit:bukkit-paper", "shadowJar")
 	file("SPIGOT", ":tabster-platform:platform-bukkit:bukkit-spigot", "shadowJar")
 	file("VELOCITY", ":tabster-platform:platform-velocity", "shadowJar")

@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "Apache-2.0"
+
+[[mods]]
+modId = "tabster"
+version = "${version}"
+displayName = "Tabster"
+description = "Players see and run only the commands their groups list"
+authors = "whereareiam"
+# A server mod alone: clients join with or without tabster_client.
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.tabster]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.tabster]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "SERVER"
+
+[[mixins]]
+config = "tabster.mixins.json"

@@ -57,7 +57,7 @@ anvil {
 		processPriority.set("low")
 	}
 
-	artifact("neoforge", platform("platform-neoforge"))
+	artifact("neoforge", platform("platform-neoforge:neoforge-server"))
 	artifact("paper", platform("platform-bukkit:bukkit-paper"))
 	artifact("spigot", platform("platform-bukkit:bukkit-spigot"))
 	artifact("velocity", platform("platform-velocity"))
