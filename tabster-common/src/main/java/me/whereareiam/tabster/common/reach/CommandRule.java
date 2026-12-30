@@ -18,7 +18,7 @@ import java.util.function.Function;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CommandRule {
 	@Getter
-	private final List<WordPattern> words;
+	private final @NotNull List<WordPattern> words;
 
 	/**
 	 * Reads a command, with or without its slash.

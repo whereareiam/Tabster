@@ -7,8 +7,6 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import me.whereareiam.tabster.adapter.brigadier.CommandTree;
 import me.whereareiam.tabster.command.CommandReach;
 import me.whereareiam.tabster.platform.neoforge.mixin.ClientCommandHandlerAccessor;
@@ -30,11 +28,10 @@ import java.util.Map;
  * Filters NeoForge's client command tree with the {@link CommandReach} sent by a Tabster server. While connected to a
  * server without Tabster, or in singleplayer, no reach is held and all client commands stay available.
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ClientCommandFilter {
-	private static @Nullable CommandReach reach;
-	private static @Nullable RootCommandNode<CommandSourceStack> unfilteredClient;
-	private static @Nullable RootCommandNode<SharedSuggestionProvider> lastServer;
+	private @Nullable CommandReach reach;
+	private @Nullable RootCommandNode<CommandSourceStack> unfilteredClient;
+	private @Nullable RootCommandNode<SharedSuggestionProvider> lastServer;
 
 	/**
 	 * Filters a client command root with the current reach.
@@ -42,7 +39,7 @@ public final class ClientCommandFilter {
 	 * @param root the unfiltered client command root
 	 * @return the filtered root, or {@code root} unchanged when no reach is active
 	 */
-	public static @NotNull RootCommandNode<CommandSourceStack> filter(@NotNull RootCommandNode<CommandSourceStack> root) {
+	public @NotNull RootCommandNode<CommandSourceStack> filter(@NotNull RootCommandNode<CommandSourceStack> root) {
 		CommandReach current = reach;
 		if (current == null) return root;
 
@@ -57,7 +54,7 @@ public final class ClientCommandFilter {
 	 * @param serverRoot the server command root
 	 * @return the filtered client root
 	 */
-	public static @NotNull RootCommandNode<CommandSourceStack> merge(
+	public @NotNull RootCommandNode<CommandSourceStack> merge(
 			@NotNull RootCommandNode<CommandSourceStack> clientRoot,
 			@NotNull RootCommandNode<SharedSuggestionProvider> serverRoot
 	) {
@@ -72,7 +69,7 @@ public final class ClientCommandFilter {
 	 *
 	 * @param next the new reach from Tabster
 	 */
-	public static void update(@NotNull CommandReach next) {
+	public void update(@NotNull CommandReach next) {
 		reach = next;
 		RootCommandNode<CommandSourceStack> clientRoot = unfilteredClient;
 		RootCommandNode<SharedSuggestionProvider> serverRoot = lastServer;
@@ -95,7 +92,7 @@ public final class ClientCommandFilter {
 	/**
 	 * Clears the active reach and cached trees when leaving a server.
 	 */
-	public static void clear() {
+	public void clear() {
 		reach = null;
 		unfilteredClient = null;
 		lastServer = null;

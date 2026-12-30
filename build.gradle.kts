@@ -44,4 +44,8 @@ shipshape {
 	}
 	exempt(LanguageRules.FORCED_STATIC, "me.whereareiam.tabster.platform.neoforge.TabsterDoor.commands",
 		"The game makes the mixins, which reach Tabster's parts only statically")
+	exempt(LanguageRules.FORCED_STATIC, "me.whereareiam.tabster.platform.neoforge.client.ClientCommandDoor.filter",
+		"The game makes the client mixins, which reach Tabster's client filter only statically")
+	exempt(LanguageRules.FORCED_STATIC, "me.whereareiam.tabster.platform.neoforge.mixin.ClientCommandHandlerMixin.commands",
+		"Shadows NeoForge's own static client command dispatcher field")
 }

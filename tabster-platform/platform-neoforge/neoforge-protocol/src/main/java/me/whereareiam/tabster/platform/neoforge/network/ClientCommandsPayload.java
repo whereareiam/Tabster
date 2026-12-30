@@ -1,5 +1,6 @@
 package me.whereareiam.tabster.platform.neoforge.network;
 
+import lombok.Getter;
 import me.whereareiam.tabster.command.CommandReach;
 import me.whereareiam.tabster.common.reach.CommandRule;
 import me.whereareiam.tabster.common.reach.CommandRules;
@@ -28,7 +29,8 @@ public final class ClientCommandsPayload implements CustomPacketPayload {
 	public static final StreamCodec<FriendlyByteBuf, ClientCommandsPayload> STREAM_CODEC =
 			StreamCodec.of(ClientCommandsPayload::encode, ClientCommandsPayload::decode);
 
-	private final List<CommandRules> groups;
+	@Getter
+	private final @NotNull List<CommandRules> groups;
 
 	/**
 	 * Creates a payload carrying the given active group rules.
@@ -37,15 +39,6 @@ public final class ClientCommandsPayload implements CustomPacketPayload {
 	 */
 	public ClientCommandsPayload(@NotNull List<CommandRules> groups) {
 		this.groups = List.copyOf(groups);
-	}
-
-	/**
-	 * Returns the active group rules carried by this payload.
-	 *
-	 * @return the active groups
-	 */
-	public @NotNull List<CommandRules> groups() {
-		return groups;
 	}
 
 	/**

@@ -3,6 +3,7 @@ package me.whereareiam.tabster.platform.neoforge.mixin;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.neoforged.neoforge.client.ClientCommandHandler;
+import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -19,7 +20,7 @@ public interface ClientCommandHandlerAccessor {
 	 */
 	@Accessor("commands")
 	@Mutable
-	static void tabster$setCommands(CommandDispatcher<CommandSourceStack> commands) {
+	static void tabster$setCommands(@NotNull CommandDispatcher<CommandSourceStack> commands) {
 		throw new AssertionError();
 	}
 }
