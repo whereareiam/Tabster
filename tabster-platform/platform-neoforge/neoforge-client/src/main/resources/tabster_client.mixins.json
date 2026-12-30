@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "me.whereareiam.tabster.platform.neoforge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientCommandHandlerAccessor",
+    "ClientCommandHandlerMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
