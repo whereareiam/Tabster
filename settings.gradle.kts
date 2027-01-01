@@ -16,7 +16,7 @@ pluginManagement {
 
 plugins {
 	// Adds the repositories of Minecraft and NeoForge, and brings ModDevGradle along.
-	id("net.neoforged.moddev.repositories") version "2.0.151"
+	id("net.neoforged.moddev.repositories") version "2.0.152"
 }
 
 dependencyResolutionManagement {

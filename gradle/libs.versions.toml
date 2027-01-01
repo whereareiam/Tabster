@@ -3,7 +3,7 @@
 # plugins
 freefair = "9.8.3"
 moddev = "2.0.151"
-shadow = "9.3.0"
+shadow = "9.6.1"
 toolkit = "0.5.0-dev.36+66ae328"
 
 # the NeoForge Tabster is built against, for Minecraft 1.21.1
@@ -45,7 +45,7 @@ packetevents = "2.15.1"
 junit = "6.1.3"
 mockito = "5.25.0"
 # what PacketEvents takes from every server
-gson = "2.11.0"
+gson = "2.15.0"
 anvil = "3.0.0-dev.232+f381f9c"
 
 [libraries]
